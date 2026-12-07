@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSE Screening & Training Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    .corporate-shadow { box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08); }
+    .badge-pass { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .badge-fail { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .badge-train { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .badge-pend { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Corporate Navigation Bar -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-lg shadow">
+          HSE
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">SAFETY SCREENING & INDUCTION PORTAL</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">Workforce Competency & Onboarding Control</p>
+        </div>
+      </div>
+
+      <div id="sessionBar" class="hidden flex items-center gap-3">
+        <span id="activeUserBadge" class="text-xs bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-full text-slate-200 font-medium"></span>
+        <button onclick="logout()" class="text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Global Loader Overlay -->
+  <div id="loader" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center">
+    <div class="bg-white px-6 py-4 rounded-xl shadow-xl flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-slate-900 border-t-amber-500 rounded-full animate-spin"></div>
+      <span id="loaderText" class="text-sm font-semibold text-slate-700">Syncing with HSE Database...</span>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white transition-all"></div>
+
+  <!-- ==================== LOGIN SCREEN (3 PANELS) ==================== -->
+  <main id="loginView" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl corporate-shadow border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 px-6 py-5 text-white">
+        <h2 class="text-lg font-bold">Portal Authentication</h2>
+        <p class="text-xs text-slate-400 mt-1">Select your operational panel and sign in with your assigned ID.</p>
+      </div>
+
+      <div class="grid grid-cols-3 bg-slate-100 p-1.5 border-b border-slate-200 text-xs font-semibold">
+        <button type="button" onclick="selectPanel('REQUESTER')" id="tab-REQUESTER"
+          class="panel-tab py-2.5 rounded-lg bg-white text-slate-900 shadow-xs transition">
+          1. Requester
+        </button>
+        <button type="button" onclick="selectPanel('TRAINER')" id="tab-TRAINER"
+          class="panel-tab py-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+          2. Trainer
+        </button>
+        <button type="button" onclick="selectPanel('MANAGER')" id="tab-MANAGER"
+          class="panel-tab py-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+          3. Dashboard
+        </button>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+            Select Username (<span id="selectedPanelLabel">REQUESTER</span>)
+          </label>
+          <select id="loginUsername" required
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="">-- Select User ID --</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+          <input type="password" id="loginPassword" required placeholder="Enter password"
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <button type="submit"
+          class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg text-sm transition shadow">
+          Access Panel
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ==================== PANEL 1: REQUESTER VIEW ==================== -->
+  <section id="requesterView" class="hidden max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+    <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">New Joiner Safety Screening Request</h2>
+          <p class="text-xs text-slate-500">Enter requested Designation here; Trainer will separately enter Designation Assigned after assessment.</p>
+        </div>
+        <span class="text-xs font-semibold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">
+          Auto-Synced to Master Sheet
+        </span>
+      </div>
+
+      <form id="requesterForm" onsubmit="handleRequesterSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Requested Date (Auto)</label>
+          <input type="date" id="reqDate" readonly
+            class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700 font-medium cursor-not-allowed" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Site Name *</label>
+          <input type="text" id="reqSiteName" required placeholder="e.g., Blast Furnace Expansion"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Site Code *</label>
+          <input type="text" id="reqSiteCode" required placeholder="e.g., SITE-04"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Candidate Full Name *</label>
+          <input type="text" id="reqName" required placeholder="Enter full name"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Designation (Requester) *</label>
+          <input type="text" id="reqDesignation" required placeholder="e.g., Scaffolder / Rigger / Welder"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Qualification *</label>
+          <select id="reqQualification" required
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile No *</label>
+          <input type="tel" id="reqMobile" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Aadhaar No *</label>
+          <input type="text" id="reqAadhaar" required pattern="[0-9]{12}" maxlength="12" placeholder="12-digit Aadhaar number"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth *</label>
+            <input type="date" id="reqDob" required onchange="calculateAge()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Age (Auto)</label>
+            <input type="text" id="reqAge" readonly placeholder="--"
+              class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-800 text-center" />
+          </div>
+        </div>
+
+        <div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-2">
+          <button type="submit"
+            class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-6 py-2.5 rounded-lg text-sm shadow transition">
+            Submit Screening Request
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Submitted Requests Log with Requester Designation Update -->
+    <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">Submitted Screening Requests (Update Designation)</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th class="p-2.5">SR NO</th>
+              <th class="p-2.5">Req Date</th>
+              <th class="p-2.5">Site (Code)</th>
+              <th class="p-2.5">Name</th>
+              <th class="p-2.5">Designation (Requester)</th>
+              <th class="p-2.5">Designation Assigned (Trainer)</th>
+              <th class="p-2.5">Qualification</th>
+              <th class="p-2.5">Age</th>
+              <th class="p-2.5">Status</th>
+              <th class="p-2.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="requesterTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Requester Update Designation Modal -->
+  <div id="requesterDesigModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+        <div>
+          <h3 class="font-bold text-base">Update Requester Designation</h3>
+          <p id="reqModalCandidateInfo" class="text-xs text-amber-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeRequesterDesigModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+
+      <form onsubmit="handleRequesterDesignationSave(event)" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="reqEditRowIndex" />
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Designation (Requester) *</label>
+          <input type="text" id="reqEditDesignation" required
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-amber-500 outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeRequesterDesigModal()"
+            class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Cancel</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow">
+            Update Designation
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL 2: TRAINER VIEW ==================== -->
+  <section id="trainerView" class="hidden max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+    <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Trainer Assessment & Induction Console</h2>
+          <p class="text-xs text-slate-500">Review Requester's Designation and enter Trainer's Designation Assigned, screening result, and training details.</p>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="trainerSearch" onkeyup="renderTrainerTable()" placeholder="Search Name / Site / SR No..."
+            class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:ring-2 focus:ring-amber-500 outline-none" />
+          <select id="trainerStatusFilter" onchange="renderTrainerTable()"
+            class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white">
+            <option value="ALL">All Records</option>
+            <option value="Pending Screening">Pending Screening</option>
+            <option value="Training Required">Training Required</option>
+            <option value="Pass">Pass</option>
+            <option value="Fail">Fail</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-900 text-white">
+              <th class="p-2.5">SR</th>
+              <th class="p-2.5">Site Name & Code</th>
+              <th class="p-2.5">Candidate Name</th>
+              <th class="p-2.5">Designation (Req.)</th>
+              <th class="p-2.5">Designation Assigned (Trainer)</th>
+              <th class="p-2.5">Qual. / Age</th>
+              <th class="p-2.5">Training Centre</th>
+              <th class="p-2.5">Training Name</th>
+              <th class="p-2.5">Result</th>
+              <th class="p-2.5">Trained By</th>
+              <th class="p-2.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="trainerTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trainer Update Modal -->
+  <div id="trainerModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+        <div>
+          <h3 class="font-bold text-base">Update Screening & Training Record</h3>
+          <p id="modalCandidateInfo" class="text-xs text-amber-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeTrainerModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+
+      <form onsubmit="handleTrainerSave(event)" class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <input type="hidden" id="editRowIndex" />
+
+        <div class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+          <span class="font-semibold text-slate-600">Designation (Entered by Requester):</span>
+          <span id="modalRequesterDesignation" class="font-bold text-slate-900"></span>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Designation Assigned (By Trainer) *</label>
+          <input type="text" id="editDesignationAssigned" required placeholder="Trainer-assigned trade/role"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Test Result *</label>
+          <select id="editTestResult" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white font-semibold">
+            <option value="Pending Screening">Pending Screening</option>
+            <option value="Pass">Pass</option>
+            <option value="Fail">Fail</option>
+            <option value="Training Required">Training Required</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Training Centre *</label>
+          <select id="editTrainingCentre" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"></select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Training Name *</label>
+          <select id="editTrainingName" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"></select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Experience (Years / Details) *</label>
+          <input type="text" id="editExperience" required placeholder="e.g., 4 Years Gulf / Industrial"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Trained By *</label>
+          <select id="editTrainedBy" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"></select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Training Start Date</label>
+          <input type="date" id="editStartDate" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Training Completion Date</label>
+          <input type="date" id="editCompletionDate" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-700 mb-1">Trainer Remark</label>
+          <textarea id="editRemark" rows="2" placeholder="Assessment observations, PPE compliance, practical test notes..."
+            class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+        </div>
+
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeTrainerModal()"
+            class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Cancel</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow">
+            Save & Sync to Sheet
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== PANEL 3: SAFETY MANAGER DASHBOARD ==================== -->
+  <section id="managerView" class="hidden max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl corporate-shadow border border-slate-200">
+      <div>
+        <h2 class="text-xl font-bold text-slate-900">Executive HSE Screening Dashboard</h2>
+        <p class="text-xs text-slate-500">Live site-wise screening analytics, master dropdown controls, and audit Excel export.</p>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <button onclick="toggleMasterDrawer()"
+          class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold px-4 py-2 rounded-lg text-xs transition">
+          Manage Dropdown Masters
+        </button>
+        <button onclick="downloadFullExcel()"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-xs shadow transition flex items-center gap-1.5">
+          <span>Download Complete Excel (.xlsx)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+      <div class="bg-white p-4 rounded-xl corporate-shadow border-l-4 border-slate-900">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Total Screened / Req.</p>
+        <p id="kpiTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl corporate-shadow border-l-4 border-emerald-500">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Passed</p>
+        <p id="kpiPass" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl corporate-shadow border-l-4 border-rose-500">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Failed</p>
+        <p id="kpiFail" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl corporate-shadow border-l-4 border-amber-500">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Training Required</p>
+        <p id="kpiTraining" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl corporate-shadow border-l-4 border-sky-500 col-span-2 sm:col-span-1">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Pending Screening</p>
+        <p id="kpiPending" class="text-2xl font-bold text-sky-600 mt-1">0</p>
+      </div>
+    </div>
+
+    <!-- Manager Master Editor Panel -->
+    <div id="masterEditorCard" class="hidden bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Master Dropdown Configuration (Synced to Sheet)</h3>
+          <p class="text-xs text-slate-500">Add, edit, or remove dropdown options available to Requesters and Trainers.</p>
+        </div>
+        <button onclick="toggleMasterDrawer()" class="text-xs text-slate-500 hover:text-slate-900 font-semibold">Close</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-xs">
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-col">
+          <h4 class="font-bold text-slate-800 mb-2">Training Centre Name</h4>
+          <div class="flex gap-1.5 mb-2">
+            <input type="text" id="add-trainingCentres" placeholder="New centre..." class="flex-1 rounded border border-slate-300 px-2 py-1.5" />
+            <button onclick="addMasterItem('trainingCentres')" class="bg-slate-900 text-white px-2.5 rounded font-semibold">Add</button>
+          </div>
+          <ul id="list-trainingCentres" class="space-y-1.5 max-h-48 overflow-y-auto"></ul>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-col">
+          <h4 class="font-bold text-slate-800 mb-2">Qualification</h4>
+          <div class="flex gap-1.5 mb-2">
+            <input type="text" id="add-qualifications" placeholder="New qualification..." class="flex-1 rounded border border-slate-300 px-2 py-1.5" />
+            <button onclick="addMasterItem('qualifications')" class="bg-slate-900 text-white px-2.5 rounded font-semibold">Add</button>
+          </div>
+          <ul id="list-qualifications" class="space-y-1.5 max-h-48 overflow-y-auto"></ul>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-col">
+          <h4 class="font-bold text-slate-800 mb-2">Training Name</h4>
+          <div class="flex gap-1.5 mb-2">
+            <input type="text" id="add-trainingNames" placeholder="New training..." class="flex-1 rounded border border-slate-300 px-2 py-1.5" />
+            <button onclick="addMasterItem('trainingNames')" class="bg-slate-900 text-white px-2.5 rounded font-semibold">Add</button>
+          </div>
+          <ul id="list-trainingNames" class="space-y-1.5 max-h-48 overflow-y-auto"></ul>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-col">
+          <h4 class="font-bold text-slate-800 mb-2">Trainer Name</h4>
+          <div class="flex gap-1.5 mb-2">
+            <input type="text" id="add-trainerNames" placeholder="New trainer..." class="flex-1 rounded border border-slate-300 px-2 py-1.5" />
+            <button onclick="addMasterItem('trainerNames')" class="bg-slate-900 text-white px-2.5 rounded font-semibold">Add</button>
+          </div>
+          <ul id="list-trainerNames" class="space-y-1.5 max-h-48 overflow-y-auto"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Site-Wise Breakdown Summary -->
+    <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">Site-Wise Screening Performance</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th class="p-2.5">Site Code</th>
+              <th class="p-2.5">Site Name</th>
+              <th class="p-2.5 text-center">Total Conducted</th>
+              <th class="p-2.5 text-center text-emerald-700">Pass</th>
+              <th class="p-2.5 text-center text-rose-700">Fail</th>
+              <th class="p-2.5 text-center text-amber-700">Training Required</th>
+              <th class="p-2.5 text-center text-sky-700">Pending</th>
+            </tr>
+          </thead>
+          <tbody id="siteSummaryBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Complete Master Register Table -->
+    <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Complete Screening & Training Register</h3>
+        <input type="text" id="managerSearch" onkeyup="renderManagerDashboard()"
+          placeholder="Filter by Site, Code, Name, Designation, Result..."
+          class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-72 focus:ring-2 focus:ring-amber-500 outline-none" />
+      </div>
+
+      <div class="overflow-x-auto max-h-[520px]">
+        <table class="w-full text-left border-collapse text-[11px] whitespace-nowrap">
+          <thead class="sticky top-0 bg-slate-900 text-white z-10">
+            <tr>
+              <th class="p-2.5">SR NO</th>
+              <th class="p-2.5">Site Name</th>
+              <th class="p-2.5">Site Code</th>
+              <th class="p-2.5">Training Centre</th>
+              <th class="p-2.5">Name</th>
+              <th class="p-2.5">Designation</th>
+              <th class="p-2.5">Traning Name</th>
+              <th class="p-2.5">Qualification</th>
+              <th class="p-2.5">Experience</th>
+              <th class="p-2.5">Test Result</th>
+              <th class="p-2.5">Designation Assigned</th>
+              <th class="p-2.5">MOBILE NO</th>
+              <th class="p-2.5">Trained By</th>
+              <th class="p-2.5">Aadhaar No</th>
+              <th class="p-2.5">DOB</th>
+              <th class="p-2.5">AGE</th>
+              <th class="p-2.5">Training Start Date</th>
+              <th class="p-2.5">Training Completion Date</th>
+              <th class="p-2.5">Remark</th>
+            </tr>
+          </thead>
+          <tbody id="managerRegisterBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Google Apps Script Web App (/exec) Backend URL
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwzfSSHvsROEBYawETbepedZtLWh73EB30EehkA1a-FcBKHIaYsE9_4M_9W83xyh6FU-g/exec';
+
+    let allUsers = [];
+    let selectedPanel = 'REQUESTER';
+    let currentUser = null;
+    let appData = { records: [], masters: {} };
+
+    async function callBackend(action, payload = {}) {
+      const response = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...payload })
+      });
+      if (!response.ok) {
+        throw new Error('Network response failed (' + response.status + ')');
+      }
+      return await response.json();
+    }
+
+    window.onload = async function () {
+      setTodayDate();
+      try {
+        const res = await callBackend('getLoginInitData');
+        allUsers = res.users || [];
+        selectPanel('REQUESTER');
+      } catch (err) {
+        handleError(err);
+      } finally {
+        hideLoader();
+      }
+    };
+
+    function showLoader(msg) {
+      document.getElementById('loaderText').textContent = msg || 'Syncing with HSE Database...';
+      document.getElementById('loader').classList.remove('hidden');
+    }
+
+    function hideLoader() {
+      document.getElementById('loader').classList.add('hidden');
+    }
+
+    function showToast(msg, isError) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white ' +
+        (isError ? 'bg-rose-600' : 'bg-emerald-600');
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3500);
+    }
+
+    function handleError(err) {
+      hideLoader();
+      showToast((err && err.message) ? err.message : 'Server error occurred.', true);
+    }
+
+    function selectPanel(role) {
+      selectedPanel = role;
+      document.getElementById('selectedPanelLabel').textContent = role;
+      document.querySelectorAll('.panel-tab').forEach(btn => {
+        btn.className = 'panel-tab py-2.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      });
+      document.getElementById('tab-' + role).className =
+        'panel-tab py-2.5 rounded-lg bg-white text-slate-900 shadow-xs transition';
+
+      const dropdown = document.getElementById('loginUsername');
+      dropdown.innerHTML = '<option value="">-- Select Username --</option>';
+      allUsers
+        .filter(u => u.role === role)
+        .forEach(u => {
+          const opt = document.createElement('option');
+          opt.value = u.username;
+          opt.textContent = u.username;
+          dropdown.appendChild(opt);
+        });
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value;
+      const password = document.getElementById('loginPassword').value;
+      if (!username) return;
+
+      showLoader('Authenticating...');
+      try {
+        const res = await callBackend('authenticateUser', {
+          panelRole: selectedPanel,
+          username,
+          password
+        });
+        hideLoader();
+        if (!res.success) {
+          showToast(res.message, true);
+          return;
+        }
+        currentUser = res.user;
+        appData = res.payload;
+        document.getElementById('loginPassword').value = '';
+        openActivePanel();
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
+    function openActivePanel() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('requesterView').classList.add('hidden');
+      document.getElementById('trainerView').classList.add('hidden');
+      document.getElementById('managerView').classList.add('hidden');
+
+      document.getElementById('sessionBar').classList.remove('hidden');
+      document.getElementById('activeUserBadge').textContent =
+        currentUser.username + ' (' + currentUser.role + ')';
+
+      populateDropdowns();
+
+      if (currentUser.role === 'REQUESTER') {
+        setTodayDate();
+        renderRequesterTable();
+        document.getElementById('requesterView').classList.remove('hidden');
+      } else if (currentUser.role === 'TRAINER') {
+        renderTrainerTable();
+        document.getElementById('trainerView').classList.remove('hidden');
+      } else if (currentUser.role === 'MANAGER') {
+        renderManagerDashboard();
+        renderMasterLists();
+        document.getElementById('managerView').classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('sessionBar').classList.add('hidden');
+      document.getElementById('requesterView').classList.add('hidden');
+      document.getElementById('trainerView').classList.add('hidden');
+      document.getElementById('managerView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    function populateDropdowns() {
+      const m = appData.masters;
+      fillSelect('reqQualification', m.qualifications, '-- Select Qualification --');
+      fillSelect('editTrainingCentre', m.trainingCentres, '-- Select Training Centre --');
+      fillSelect('editTrainingName', m.trainingNames, '-- Select Training Name --');
+      fillSelect('editTrainedBy', m.trainerNames, '-- Select Trainer --');
+    }
+
+    function fillSelect(id, items, placeholder) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = `<option value="">${placeholder}</option>`;
+      (items || []).forEach(val => {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        el.appendChild(opt);
+      });
+    }
+
+    function setTodayDate() {
+      const today = new Date().toISOString().split('T')[0];
+      const el = document.getElementById('reqDate');
+      if (el) el.value = today;
+    }
+
+    function calculateAge() {
+      const dobVal = document.getElementById('reqDob').value;
+      if (!dobVal) {
+        document.getElementById('reqAge').value = '';
+        return;
+      }
+      const dob = new Date(dobVal);
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const m = today.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+        age--;
+      }
+      document.getElementById('reqAge').value = age >= 0 ? age : 0;
+    }
+
+    async function handleRequesterSubmit(e) {
+      e.preventDefault();
+      const formData = {
+        requestDate: document.getElementById('reqDate').value,
+        siteName: document.getElementById('reqSiteName').value.trim(),
+        siteCode: document.getElementById('reqSiteCode').value.trim().toUpperCase(),
+        name: document.getElementById('reqName').value.trim(),
+        designation: document.getElementById('reqDesignation').value.trim(),
+        qualification: document.getElementById('reqQualification').value,
+        mobileNo: document.getElementById('reqMobile').value.trim(),
+        aadhaarNo: document.getElementById('reqAadhaar').value.trim(),
+        dob: document.getElementById('reqDob').value,
+        age: document.getElementById('reqAge').value
+      };
+
+      showLoader('Submitting Screening Request...');
+      try {
+        const res = await callBackend('submitNewRequest', {
+          formData,
+          requesterName: currentUser.username
+        });
+        hideLoader();
+        if (res.success) {
+          appData = res.payload;
+          document.getElementById('requesterForm').reset();
+          setTodayDate();
+          renderRequesterTable();
+          showToast('Request #SR-' + res.srNo + ' submitted successfully.');
+        }
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
+    function renderRequesterTable() {
+      const tbody = document.getElementById('requesterTableBody');
+      tbody.innerHTML = '';
+      appData.records.forEach(r => {
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-bold">${r['SR NO']}</td>
+            <td class="p-2.5">${r['Request Date']}</td>
+            <td class="p-2.5">${r['Site Name']} <span class="text-slate-400">(${r['Site Code']})</span></td>
+            <td class="p-2.5 font-semibold">${r['Name']}</td>
+            <td class="p-2.5 font-medium text-slate-900">${r['Designation'] || '-'}</td>
+            <td class="p-2.5 text-slate-600">${r['Designation Assigned'] || '<span class="italic text-slate-400">Pending Trainer</span>'}</td>
+            <td class="p-2.5">${r['Qualification']}</td>
+            <td class="p-2.5">${r['AGE']}</td>
+            <td class="p-2.5">${getResultBadge(r['Test Result'])}</td>
+            <td class="p-2.5 text-right">
+              <button onclick="openRequesterDesigModal(${r._rowIndex})"
+                class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-2.5 py-1 rounded text-xs">
+                Edit Desig.
+              </button>
+            </td>
+          </tr>`;
+      });
+    }
+
+    function openRequesterDesigModal(rowIndex) {
+      const rec = appData.records.find(r => r._rowIndex === rowIndex);
+      if (!rec) return;
+      document.getElementById('reqEditRowIndex').value = rowIndex;
+      document.getElementById('reqModalCandidateInfo').textContent =
+        `SR #${rec['SR NO']} | ${rec['Name']} (${rec['Site Name']} - ${rec['Site Code']})`;
+      document.getElementById('reqEditDesignation').value = rec['Designation'] || '';
+
+      const modal = document.getElementById('requesterDesigModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRequesterDesigModal() {
+      const modal = document.getElementById('requesterDesigModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handleRequesterDesignationSave(e) {
+      e.preventDefault();
+      const rowIndex = document.getElementById('reqEditRowIndex').value;
+      const designation = document.getElementById('reqEditDesignation').value.trim();
+
+      showLoader('Updating Requester Designation...');
+      try {
+        const res = await callBackend('updateRequesterDesignation', {
+          rowIndex,
+          designation,
+          requesterName: currentUser.username
+        });
+        hideLoader();
+        if (res.success) {
+          appData = res.payload;
+          closeRequesterDesigModal();
+          renderRequesterTable();
+          showToast('Designation updated & synced to Google Sheet.');
+        }
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
+    function renderTrainerTable() {
+      const tbody = document.getElementById('trainerTableBody');
+      const query = (document.getElementById('trainerSearch').value || '').toLowerCase();
+      const filterStatus = document.getElementById('trainerStatusFilter').value;
+      tbody.innerHTML = '';
+
+      appData.records
+        .filter(r => {
+          const matchesStatus = filterStatus === 'ALL' || r['Test Result'] === filterStatus;
+          const hay = `${r['SR NO']} ${r['Name']} ${r['Site Name']} ${r['Site Code']} ${r['Designation']} ${r['Designation Assigned']}`.toLowerCase();
+          return matchesStatus && hay.includes(query);
+        })
+        .forEach(r => {
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="p-2.5 font-bold">${r['SR NO']}</td>
+              <td class="p-2.5">${r['Site Name']} <span class="font-semibold text-slate-500">[${r['Site Code']}]</span></td>
+              <td class="p-2.5 font-semibold text-slate-900">${r['Name']}</td>
+              <td class="p-2.5">${r['Designation'] || '-'}</td>
+              <td class="p-2.5 font-semibold text-slate-900">${r['Designation Assigned'] || '-'}</td>
+              <td class="p-2.5">${r['Qualification']} / ${r['AGE']}y</td>
+              <td class="p-2.5">${r['Training Centre'] || '-'}</td>
+              <td class="p-2.5">${r['Traning Name'] || '-'}</td>
+              <td class="p-2.5">${getResultBadge(r['Test Result'])}</td>
+              <td class="p-2.5">${r['Trained By'] || '-'}</td>
+              <td class="p-2.5 text-right">
+                <button onclick="openTrainerModal(${r._rowIndex})"
+                  class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-3 py-1 rounded text-xs">
+                  Update
+                </button>
+              </td>
+            </tr>`;
+        });
+    }
+
+    function openTrainerModal(rowIndex) {
+      const rec = appData.records.find(r => r._rowIndex === rowIndex);
+      if (!rec) return;
+
+      document.getElementById('editRowIndex').value = rowIndex;
+      document.getElementById('modalCandidateInfo').textContent =
+        `SR #${rec['SR NO']} | ${rec['Name']} (${rec['Site Name']} - ${rec['Site Code']})`;
+      document.getElementById('modalRequesterDesignation').textContent =
+        rec['Designation'] || '-';
+
+      document.getElementById('editDesignationAssigned').value = rec['Designation Assigned'] || '';
+      document.getElementById('editTestResult').value = rec['Test Result'] || 'Pending Screening';
+      document.getElementById('editTrainingCentre').value = rec['Training Centre'] || '';
+      document.getElementById('editTrainingName').value = rec['Traning Name'] || '';
+      document.getElementById('editExperience').value = rec['Experience'] || '';
+      document.getElementById('editTrainedBy').value = rec['Trained By'] || currentUser.username;
+      document.getElementById('editStartDate').value = rec['Training Start Date'] || '';
+      document.getElementById('editCompletionDate').value = rec['Training Completion Date'] || '';
+      document.getElementById('editRemark').value = rec['Remark'] || '';
+
+      const modal = document.getElementById('trainerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTrainerModal() {
+      const modal = document.getElementById('trainerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handleTrainerSave(e) {
+      e.preventDefault();
+      const updateData = {
+        _rowIndex: document.getElementById('editRowIndex').value,
+        designationAssigned: document.getElementById('editDesignationAssigned').value.trim(),
+        testResult: document.getElementById('editTestResult').value,
+        trainingCentre: document.getElementById('editTrainingCentre').value,
+        trainingName: document.getElementById('editTrainingName').value,
+        experience: document.getElementById('editExperience').value.trim(),
+        trainedBy: document.getElementById('editTrainedBy').value,
+        trainingStartDate: document.getElementById('editStartDate').value,
+        trainingCompletionDate: document.getElementById('editCompletionDate').value,
+        remark: document.getElementById('editRemark').value.trim()
+      };
+
+      showLoader('Updating Assessment Record...');
+      try {
+        const res = await callBackend('updateTrainerRecord', {
+          updateData,
+          trainerName: currentUser.username
+        });
+        hideLoader();
+        if (res.success) {
+          appData = res.payload;
+          closeTrainerModal();
+          renderTrainerTable();
+          showToast('Screening record & assigned designation updated.');
+        }
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
+    function renderManagerDashboard() {
+      const records = appData.records;
+      let pass = 0, fail = 0, train = 0, pend = 0;
+      const siteMap = {};
+
+      records.forEach(r => {
+        const res = r['Test Result'];
+        if (res === 'Pass') pass++;
+        else if (res === 'Fail') fail++;
+        else if (res === 'Training Required') train++;
+        else pend++;
+
+        const sKey = `${r['Site Code']}||${r['Site Name']}`;
+        if (!siteMap[sKey]) {
+          siteMap[sKey] = {
+            code: r['Site Code'] || '-',
+            name: r['Site Name'] || '-',
+            total: 0, pass: 0, fail: 0, train: 0, pend: 0
+          };
+        }
+        siteMap[sKey].total++;
+        if (res === 'Pass') siteMap[sKey].pass++;
+        else if (res === 'Fail') siteMap[sKey].fail++;
+        else if (res === 'Training Required') siteMap[sKey].train++;
+        else siteMap[sKey].pend++;
+      });
+
+      document.getElementById('kpiTotal').textContent = records.length;
+      document.getElementById('kpiPass').textContent = pass;
+      document.getElementById('kpiFail').textContent = fail;
+      document.getElementById('kpiTraining').textContent = train;
+      document.getElementById('kpiPending').textContent = pend;
+
+      const siteBody = document.getElementById('siteSummaryBody');
+      siteBody.innerHTML = '';
+      Object.values(siteMap).forEach(s => {
+        siteBody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-bold text-slate-800">${s.code}</td>
+            <td class="p-2.5 font-medium">${s.name}</td>
+            <td class="p-2.5 text-center font-bold">${s.total}</td>
+            <td class="p-2.5 text-center font-semibold text-emerald-700">${s.pass}</td>
+            <td class="p-2.5 text-center font-semibold text-rose-700">${s.fail}</td>
+            <td class="p-2.5 text-center font-semibold text-amber-700">${s.train}</td>
+            <td class="p-2.5 text-center font-semibold text-sky-700">${s.pend}</td>
+          </tr>`;
+      });
+
+      const q = (document.getElementById('managerSearch').value || '').toLowerCase();
+      const regBody = document.getElementById('managerRegisterBody');
+      regBody.innerHTML = '';
+
+      records
+        .filter(r => Object.values(r).join(' ').toLowerCase().includes(q))
+        .forEach(r => {
+          regBody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              <td class="p-2 font-bold">${r['SR NO']}</td>
+              <td class="p-2">${r['Site Name']}</td>
+              <td class="p-2 font-semibold">${r['Site Code']}</td>
+              <td class="p-2">${r['Training Centre']}</td>
+              <td class="p-2 font-semibold text-slate-900">${r['Name']}</td>
+              <td class="p-2">${r['Designation']}</td>
+              <td class="p-2">${r['Traning Name']}</td>
+              <td class="p-2">${r['Qualification']}</td>
+              <td class="p-2">${r['Experience']}</td>
+              <td class="p-2">${getResultBadge(r['Test Result'])}</td>
+              <td class="p-2 font-medium">${r['Designation Assigned']}</td>
+              <td class="p-2">${r['MOBILE NO']}</td>
+              <td class="p-2">${r['Trained By']}</td>
+              <td class="p-2">${r['Aadhaar No']}</td>
+              <td class="p-2">${r['DOB']}</td>
+              <td class="p-2">${r['AGE']}</td>
+              <td class="p-2">${r['Training Start Date']}</td>
+              <td class="p-2">${r['Training Completion Date']}</td>
+              <td class="p-2 max-w-xs truncate" title="${r['Remark']}">${r['Remark']}</td>
+            </tr>`;
+        });
+    }
+
+    function toggleMasterDrawer() {
+      document.getElementById('masterEditorCard').classList.toggle('hidden');
+    }
+
+    function renderMasterLists() {
+      const categories = ['trainingCentres', 'qualifications', 'trainingNames', 'trainerNames'];
+      categories.forEach(cat => {
+        const ul = document.getElementById('list-' + cat);
+        ul.innerHTML = '';
+        (appData.masters[cat] || []).forEach((item, idx) => {
+          ul.innerHTML += `
+            <li class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded border border-slate-200">
+              <span class="truncate pr-2 font-medium">${item}</span>
+              <div class="flex gap-1.5 shrink-0">
+                <button onclick="editMasterItem('${cat}', ${idx})" class="text-sky-600 hover:underline font-semibold">Edit</button>
+                <button onclick="deleteMasterItem('${cat}', ${idx})" class="text-rose-600 hover:underline font-semibold">Del</button>
+              </div>
+            </li>`;
+        });
+      });
+    }
+
+    function addMasterItem(cat) {
+      const input = document.getElementById('add-' + cat);
+      const val = input.value.trim();
+      if (!val) return;
+      const updated = [...(appData.masters[cat] || []), val];
+      input.value = '';
+      syncMasterCategory(cat, updated);
+    }
+
+    function editMasterItem(cat, idx) {
+      const current = appData.masters[cat][idx];
+      const nextVal = prompt('Edit master value:', current);
+      if (nextVal === null || !nextVal.trim()) return;
+      const updated = [...appData.masters[cat]];
+      updated[idx] = nextVal.trim();
+      syncMasterCategory(cat, updated);
+    }
+
+    function deleteMasterItem(cat, idx) {
+      if (!confirm('Remove this dropdown option?')) return;
+      const updated = appData.masters[cat].filter((_, i) => i !== idx);
+      syncMasterCategory(cat, updated);
+    }
+
+    async function syncMasterCategory(cat, updatedList) {
+      showLoader('Updating Master Dropdowns...');
+      try {
+        const res = await callBackend('saveMasterCategory', {
+          categoryKey: cat,
+          itemsArray: updatedList
+        });
+        hideLoader();
+        if (res.success) {
+          appData = res.payload;
+          populateDropdowns();
+          renderMasterLists();
+          showToast('Master dropdown list updated in Google Sheet.');
+        }
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
+    function downloadFullExcel() {
+      if (!appData.records.length) {
+        showToast('No screening records available to export.', true);
+        return;
+      }
+
+      const exportRows = appData.records.slice().reverse().map(r => ({
+        'SR NO': r['SR NO'],
+        'Request Date': r['Request Date'],
+        'Site Name': r['Site Name'],
+        'Site Code': r['Site Code'],
+        'Training Centre': r['Training Centre'],
+        'Name': r['Name'],
+        'Designation': r['Designation'],
+        'Traning Name': r['Traning Name'],
+        'Qualification': r['Qualification'],
+        'Experience': r['Experience'],
+        'Test Result': r['Test Result'],
+        'Designation Assigned': r['Designation Assigned'],
+        'MOBILE NO': r['MOBILE NO'],
+        'Trained By': r['Trained By'],
+        'Aadhaar No': r['Aadhaar No'],
+        'DOB': r['DOB'],
+        'AGE': r['AGE'],
+        'Training Start Date': r['Training Start Date'],
+        'Training Completion Date': r['Training Completion Date'],
+        'Remark': r['Remark'],
+        'Requested By': r['Requested By'],
+        'Last Updated': r['Last Updated']
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'HSE_Screening_Register');
+      const stamp = new Date().toISOString().split('T')[0];
+      XLSX.writeFile(wb, `HSE_Safety_Screening_Report_${stamp}.xlsx`);
+    }
+
+    function getResultBadge(status) {
+      if (status === 'Pass') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold badge-pass">Pass</span>';
+      if (status === 'Fail') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold badge-fail">Fail</span>';
+      if (status === 'Training Required') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold badge-train">Training Required</span>';
+      return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold badge-pend">Pending Screening</span>';
+    }
+  </script>
+</body>
+</html>
