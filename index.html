@@ -6,6 +6,8 @@
   <title>HSE Screening & Training Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
@@ -100,7 +102,7 @@
   </main>
 
   <!-- ==================== PANEL 1: REQUESTER VIEW ==================== -->
-  <section id="requesterView" class="hidden max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+  <section id="requesterView" class="hidden max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
     <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
         <div>
@@ -184,25 +186,42 @@
       </form>
     </div>
 
-    <!-- Submitted Requests Log with Requester Designation Update -->
+    <!-- Custom Report Builder for Requester -->
+    <div id="requesterReportCard" class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Custom Report Builder (Excel & PDF)</h3>
+          <p class="text-xs text-slate-500">Select the columns you want in your report and download in Excel or PDF.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="selectAllReportCols('REQUESTER', true)" class="text-xs px-2.5 py-1.5 rounded border border-slate-300 hover:bg-slate-100 font-medium">Select All</button>
+          <button type="button" onclick="selectAllReportCols('REQUESTER', false)" class="text-xs px-2.5 py-1.5 rounded border border-slate-300 hover:bg-slate-100 font-medium">Clear</button>
+          <button id="reqBtnExcel" type="button" onclick="exportCustomReport('REQUESTER', 'EXCEL')"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-1.5 rounded-lg text-xs shadow transition">
+            Download Excel (.xlsx)
+          </button>
+          <button id="reqBtnPdf" type="button" onclick="exportCustomReport('REQUESTER', 'PDF')"
+            class="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-3.5 py-1.5 rounded-lg text-xs shadow transition">
+            Download PDF (.pdf)
+          </button>
+        </div>
+      </div>
+      <div id="reqColumnSelector" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs"></div>
+    </div>
+
+    <!-- All New Joiner Details Table (Requester) -->
     <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
-      <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">Submitted Screening Requests (Update Designation)</h3>
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">All New Joiner Details</h3>
+        <input type="text" id="reqSearch" onkeyup="renderRequesterTable()" placeholder="Search Name / Site / SR No..."
+          class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-64 focus:ring-2 focus:ring-amber-500 outline-none" />
+      </div>
+      <div id="reqRestrictedNotice" class="hidden bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3 rounded-lg mb-3 font-medium">
+        Safety Manager has disabled full joiner details view for Requesters. Showing your submitted requests.
+      </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-              <th class="p-2.5">SR NO</th>
-              <th class="p-2.5">Req Date</th>
-              <th class="p-2.5">Site (Code)</th>
-              <th class="p-2.5">Name</th>
-              <th class="p-2.5">Designation (Requester)</th>
-              <th class="p-2.5">Designation Assigned (Trainer)</th>
-              <th class="p-2.5">Qualification</th>
-              <th class="p-2.5">Age</th>
-              <th class="p-2.5">Status</th>
-              <th class="p-2.5 text-right">Action</th>
-            </tr>
-          </thead>
+        <table class="w-full text-left border-collapse text-[11px] whitespace-nowrap">
+          <thead id="requesterTableHead" class="bg-slate-100 text-slate-700 border-b border-slate-200"></thead>
           <tbody id="requesterTableBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
@@ -241,13 +260,36 @@
 
   <!-- ==================== PANEL 2: TRAINER VIEW ==================== -->
   <section id="trainerView" class="hidden max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+    <!-- Custom Report Builder for Trainer -->
+    <div id="trainerReportCard" class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Custom Report Builder (Excel & PDF)</h3>
+          <p class="text-xs text-slate-500">Select columns for your screening/training report and download in Excel or PDF.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="selectAllReportCols('TRAINER', true)" class="text-xs px-2.5 py-1.5 rounded border border-slate-300 hover:bg-slate-100 font-medium">Select All</button>
+          <button type="button" onclick="selectAllReportCols('TRAINER', false)" class="text-xs px-2.5 py-1.5 rounded border border-slate-300 hover:bg-slate-100 font-medium">Clear</button>
+          <button id="trnBtnExcel" type="button" onclick="exportCustomReport('TRAINER', 'EXCEL')"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-1.5 rounded-lg text-xs shadow transition">
+            Download Excel (.xlsx)
+          </button>
+          <button id="trnBtnPdf" type="button" onclick="exportCustomReport('TRAINER', 'PDF')"
+            class="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-3.5 py-1.5 rounded-lg text-xs shadow transition">
+            Download PDF (.pdf)
+          </button>
+        </div>
+      </div>
+      <div id="trnColumnSelector" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs"></div>
+    </div>
+
     <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Trainer Assessment & Induction Console</h2>
-          <p class="text-xs text-slate-500">Review Requester's Designation and enter Trainer's Designation Assigned, screening result, and training details.</p>
+          <h2 class="text-lg font-bold text-slate-900">Trainer Assessment & All New Joiner Details</h2>
+          <p class="text-xs text-slate-500">View all new joiner details, review Requester's Designation, and enter Trainer's Designation Assigned & screening results.</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <input type="text" id="trainerSearch" onkeyup="renderTrainerTable()" placeholder="Search Name / Site / SR No..."
             class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:ring-2 focus:ring-amber-500 outline-none" />
           <select id="trainerStatusFilter" onchange="renderTrainerTable()"
@@ -261,23 +303,13 @@
         </div>
       </div>
 
+      <div id="trnRestrictedNotice" class="hidden bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3 rounded-lg mb-3 font-medium">
+        Safety Manager has restricted full joiner details view for Trainers. Showing records assigned to you.
+      </div>
+
       <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr class="bg-slate-900 text-white">
-              <th class="p-2.5">SR</th>
-              <th class="p-2.5">Site Name & Code</th>
-              <th class="p-2.5">Candidate Name</th>
-              <th class="p-2.5">Designation (Req.)</th>
-              <th class="p-2.5">Designation Assigned (Trainer)</th>
-              <th class="p-2.5">Qual. / Age</th>
-              <th class="p-2.5">Training Centre</th>
-              <th class="p-2.5">Training Name</th>
-              <th class="p-2.5">Result</th>
-              <th class="p-2.5">Trained By</th>
-              <th class="p-2.5 text-right">Action</th>
-            </tr>
-          </thead>
+        <table class="w-full text-left border-collapse text-[11px] whitespace-nowrap">
+          <thead id="trainerTableHead" class="bg-slate-900 text-white"></thead>
           <tbody id="trainerTableBody" class="divide-y divide-slate-200"></tbody>
         </table>
       </div>
@@ -373,16 +405,24 @@
     <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl corporate-shadow border border-slate-200">
       <div>
         <h2 class="text-xl font-bold text-slate-900">Executive HSE Screening Dashboard</h2>
-        <p class="text-xs text-slate-500">Live site-wise screening analytics, master dropdown controls, and audit Excel export.</p>
+        <p class="text-xs text-slate-500">Live site-wise analytics, user account creation, visibility/download toggles, dropdown masters, and Excel export.</p>
       </div>
-      <div class="flex flex-wrap gap-2.5">
-        <button onclick="toggleMasterDrawer()"
-          class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold px-4 py-2 rounded-lg text-xs transition">
-          Manage Dropdown Masters
+      <div class="flex flex-wrap gap-2">
+        <button onclick="togglePanelCard('userManagerCard')"
+          class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3.5 py-2 rounded-lg text-xs transition shadow-xs">
+          Add Requester / Trainer
+        </button>
+        <button onclick="togglePanelCard('accessTogglesCard')"
+          class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-3.5 py-2 rounded-lg text-xs transition shadow-xs">
+          Visibility & Download Toggles
+        </button>
+        <button onclick="togglePanelCard('masterEditorCard')"
+          class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold px-3.5 py-2 rounded-lg text-xs transition">
+          Dropdown Masters
         </button>
         <button onclick="downloadFullExcel()"
-          class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-xs shadow transition flex items-center gap-1.5">
-          <span>Download Complete Excel (.xlsx)</span>
+          class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2 rounded-lg text-xs shadow transition">
+          Download Complete Excel (.xlsx)
         </button>
       </div>
     </div>
@@ -411,6 +451,137 @@
       </div>
     </div>
 
+    <!-- Manager: Add Requester / Trainer Users Card -->
+    <div id="userManagerCard" class="hidden bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Requester & Trainer Account Management</h3>
+          <p class="text-xs text-slate-500">Create new user IDs and passwords for Requesters and Trainers. Saved directly to Google Sheets.</p>
+        </div>
+        <button onclick="togglePanelCard('userManagerCard')" class="text-xs text-slate-500 hover:text-slate-900 font-semibold">Close</button>
+      </div>
+
+      <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Role *</label>
+          <select id="newUserRole" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white font-semibold">
+            <option value="REQUESTER">Requester</option>
+            <option value="TRAINER">Trainer</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Username *</label>
+          <input type="text" id="newUsername" required placeholder="e.g., Site Requester 3"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Password *</label>
+          <input type="text" id="newUserPassword" required placeholder="Set password"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Site / Centre Info</label>
+          <input type="text" id="newUserInfo" placeholder="e.g., Project Site C"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg shadow">
+            + Create User
+          </button>
+        </div>
+      </form>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th class="p-2">Username</th>
+              <th class="p-2">Role</th>
+              <th class="p-2">Site / Centre Info</th>
+            </tr>
+          </thead>
+          <tbody id="portalUsersTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Manager: Visibility & Download Toggle Switches Card -->
+    <div id="accessTogglesCard" class="hidden bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+      <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Role Visibility & Report Download Switches (ON / OFF)</h3>
+          <p class="text-xs text-slate-500">Control what Requesters and Trainers can view and download in real time.</p>
+        </div>
+        <button onclick="togglePanelCard('accessTogglesCard')" class="text-xs text-slate-500 hover:text-slate-900 font-semibold">Close</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+        <!-- Requester Toggles -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <h4 class="font-bold text-slate-900 text-sm border-b border-slate-200 pb-2">Requester Panel Controls</h4>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">View All New Joiner Details</span>
+            <input type="checkbox" id="toggle-requesterCanViewAll" class="w-4 h-4 accent-slate-900" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Allow Excel (.xlsx) Report Download</span>
+            <input type="checkbox" id="toggle-requesterCanDownloadExcel" class="w-4 h-4 accent-emerald-600" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Allow PDF (.pdf) Report Download</span>
+            <input type="checkbox" id="toggle-requesterCanDownloadPdf" class="w-4 h-4 accent-rose-600" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Show Mobile No in View & Export</span>
+            <input type="checkbox" id="toggle-requesterShowMobile" class="w-4 h-4 accent-slate-900" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Show Aadhaar No in View & Export</span>
+            <input type="checkbox" id="toggle-requesterShowAadhaar" class="w-4 h-4 accent-slate-900" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Show DOB & Age in View & Export</span>
+            <input type="checkbox" id="toggle-requesterShowDobAge" class="w-4 h-4 accent-slate-900" />
+          </label>
+        </div>
+
+        <!-- Trainer Toggles -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <h4 class="font-bold text-slate-900 text-sm border-b border-slate-200 pb-2">Trainer Panel Controls</h4>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">View All New Joiner Details</span>
+            <input type="checkbox" id="toggle-trainerCanViewAll" class="w-4 h-4 accent-slate-900" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Allow Excel (.xlsx) Report Download</span>
+            <input type="checkbox" id="toggle-trainerCanDownloadExcel" class="w-4 h-4 accent-emerald-600" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Allow PDF (.pdf) Report Download</span>
+            <input type="checkbox" id="toggle-trainerCanDownloadPdf" class="w-4 h-4 accent-rose-600" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Show Mobile No in View & Export</span>
+            <input type="checkbox" id="toggle-trainerShowMobile" class="w-4 h-4 accent-slate-900" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Show Aadhaar No in View & Export</span>
+            <input type="checkbox" id="toggle-trainerShowAadhaar" class="w-4 h-4 accent-slate-900" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Show DOB & Age in View & Export</span>
+            <input type="checkbox" id="toggle-trainerShowDobAge" class="w-4 h-4 accent-slate-900" />
+          </label>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-4 mt-4 border-t border-slate-100">
+        <button onclick="saveAccessToggles()" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-5 py-2 rounded-lg text-xs shadow">
+          Save Toggle Settings
+        </button>
+      </div>
+    </div>
+
     <!-- Manager Master Editor Panel -->
     <div id="masterEditorCard" class="hidden bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
       <div class="flex justify-between items-center pb-3 mb-4 border-b border-slate-100">
@@ -418,7 +589,7 @@
           <h3 class="text-base font-bold text-slate-900">Master Dropdown Configuration (Synced to Sheet)</h3>
           <p class="text-xs text-slate-500">Add, edit, or remove dropdown options available to Requesters and Trainers.</p>
         </div>
-        <button onclick="toggleMasterDrawer()" class="text-xs text-slate-500 hover:text-slate-900 font-semibold">Close</button>
+        <button onclick="togglePanelCard('masterEditorCard')" class="text-xs text-slate-500 hover:text-slate-900 font-semibold">Close</button>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-xs">
@@ -525,10 +696,18 @@
     // Google Apps Script Web App (/exec) Backend URL
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwzfSSHvsROEBYawETbepedZtLWh73EB30EehkA1a-FcBKHIaYsE9_4M_9W83xyh6FU-g/exec';
 
+    const ALL_EXPORT_COLUMNS = [
+      'SR NO', 'Request Date', 'Site Name', 'Site Code', 'Training Centre',
+      'Name', 'Designation', 'Traning Name', 'Qualification', 'Experience',
+      'Test Result', 'Designation Assigned', 'MOBILE NO', 'Trained By',
+      'Aadhaar No', 'DOB', 'AGE', 'Training Start Date',
+      'Training Completion Date', 'Remark', 'Requested By', 'Last Updated'
+    ];
+
     let allUsers = [];
     let selectedPanel = 'REQUESTER';
     let currentUser = null;
-    let appData = { records: [], masters: {} };
+    let appData = { records: [], masters: {}, users: [], settings: {} };
 
     async function callBackend(action, payload = {}) {
       const response = await fetch(SCRIPT_URL, {
@@ -577,6 +756,11 @@
     function handleError(err) {
       hideLoader();
       showToast((err && err.message) ? err.message : 'Server error occurred.', true);
+    }
+
+    function refreshLoginDropdown() {
+      allUsers = appData.users || allUsers;
+      selectPanel(selectedPanel);
     }
 
     function selectPanel(role) {
@@ -641,14 +825,20 @@
 
       if (currentUser.role === 'REQUESTER') {
         setTodayDate();
+        renderColumnSelector('REQUESTER', 'reqColumnSelector');
+        applyDownloadToggleButtons('REQUESTER', 'reqBtnExcel', 'reqBtnPdf');
         renderRequesterTable();
         document.getElementById('requesterView').classList.remove('hidden');
       } else if (currentUser.role === 'TRAINER') {
+        renderColumnSelector('TRAINER', 'trnColumnSelector');
+        applyDownloadToggleButtons('TRAINER', 'trnBtnExcel', 'trnBtnPdf');
         renderTrainerTable();
         document.getElementById('trainerView').classList.remove('hidden');
       } else if (currentUser.role === 'MANAGER') {
         renderManagerDashboard();
         renderMasterLists();
+        renderPortalUsersTable();
+        syncToggleInputsFromState();
         document.getElementById('managerView').classList.remove('hidden');
       }
     }
@@ -663,7 +853,7 @@
     }
 
     function populateDropdowns() {
-      const m = appData.masters;
+      const m = appData.masters || {};
       fillSelect('reqQualification', m.qualifications, '-- Select Qualification --');
       fillSelect('editTrainingCentre', m.trainingCentres, '-- Select Training Centre --');
       fillSelect('editTrainingName', m.trainingNames, '-- Select Training Name --');
@@ -682,6 +872,133 @@
       });
     }
 
+    // ==================== TOGGLE & COLUMN PERMISSION HELPERS ====================
+    function getAllowedColumnsForRole(role) {
+      const s = appData.settings || {};
+      const showMobile = role === 'REQUESTER' ? s.requesterShowMobile !== false : s.trainerShowMobile !== false;
+      const showAadhaar = role === 'REQUESTER' ? s.requesterShowAadhaar !== false : s.trainerShowAadhaar !== false;
+      const showDobAge = role === 'REQUESTER' ? s.requesterShowDobAge !== false : s.trainerShowDobAge !== false;
+
+      return ALL_EXPORT_COLUMNS.filter(col => {
+        if (col === 'MOBILE NO' && !showMobile) return false;
+        if (col === 'Aadhaar No' && !showAadhaar) return false;
+        if ((col === 'DOB' || col === 'AGE') && !showDobAge) return false;
+        return true;
+      });
+    }
+
+    function getVisibleRecordsForRole(role) {
+      const s = appData.settings || {};
+      const viewAll = role === 'REQUESTER' ? s.requesterCanViewAll !== false : s.trainerCanViewAll !== false;
+      if (viewAll) return appData.records;
+      if (role === 'REQUESTER') {
+        return appData.records.filter(r => r['Requested By'] === currentUser.username);
+      }
+      return appData.records.filter(r => r['Trained By'] === currentUser.username || !r['Trained By']);
+    }
+
+    function applyDownloadToggleButtons(role, excelBtnId, pdfBtnId) {
+      const s = appData.settings || {};
+      const allowExcel = role === 'REQUESTER' ? s.requesterCanDownloadExcel !== false : s.trainerCanDownloadExcel !== false;
+      const allowPdf = role === 'REQUESTER' ? s.requesterCanDownloadPdf !== false : s.trainerCanDownloadPdf !== false;
+
+      const excelBtn = document.getElementById(excelBtnId);
+      const pdfBtn = document.getElementById(pdfBtnId);
+      if (excelBtn) excelBtn.classList.toggle('hidden', !allowExcel);
+      if (pdfBtn) pdfBtn.classList.toggle('hidden', !allowPdf);
+    }
+
+    function renderColumnSelector(role, containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const allowedCols = getAllowedColumnsForRole(role);
+      const defaultSelected = ['SR NO', 'Site Name', 'Site Code', 'Name', 'Designation', 'Designation Assigned', 'Test Result', 'Traning Name', 'Remark'];
+
+      container.innerHTML = '';
+      allowedCols.forEach(col => {
+        const checked = defaultSelected.includes(col) ? 'checked' : '';
+        container.innerHTML += `
+          <label class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded border border-slate-200 cursor-pointer">
+            <input type="checkbox" class="report-col-${role} accent-slate-900" value="${col}" ${checked} />
+            <span class="truncate font-medium text-slate-700">${col}</span>
+          </label>`;
+      });
+    }
+
+    function selectAllReportCols(role, isChecked) {
+      document.querySelectorAll(`.report-col-${role}`).forEach(cb => {
+        cb.checked = isChecked;
+      });
+    }
+
+    function getSelectedReportColumns(role) {
+      return Array.from(document.querySelectorAll(`.report-col-${role}:checked`)).map(cb => cb.value);
+    }
+
+    function exportCustomReport(role, format) {
+      const s = appData.settings || {};
+      if (format === 'EXCEL') {
+        const allowed = role === 'REQUESTER' ? s.requesterCanDownloadExcel !== false : s.trainerCanDownloadExcel !== false;
+        if (!allowed) {
+          showToast('Excel report download is turned OFF by Safety Manager.', true);
+          return;
+        }
+      }
+      if (format === 'PDF') {
+        const allowed = role === 'REQUESTER' ? s.requesterCanDownloadPdf !== false : s.trainerCanDownloadPdf !== false;
+        if (!allowed) {
+          showToast('PDF report download is turned OFF by Safety Manager.', true);
+          return;
+        }
+      }
+
+      const selectedCols = getSelectedReportColumns(role);
+      if (!selectedCols.length) {
+        showToast('Please select at least one column for the report.', true);
+        return;
+      }
+
+      const rowsSource = getVisibleRecordsForRole(role).slice().reverse();
+      if (!rowsSource.length) {
+        showToast('No records available for export.', true);
+        return;
+      }
+
+      const stamp = new Date().toISOString().split('T')[0];
+
+      if (format === 'EXCEL') {
+        const exportRows = rowsSource.map(r => {
+          const obj = {};
+          selectedCols.forEach(col => { obj[col] = r[col] || ''; });
+          return obj;
+        });
+        const ws = XLSX.utils.json_to_sheet(exportRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, `${role}_Report`);
+        XLSX.writeFile(wb, `HSE_${role}_Custom_Report_${stamp}.xlsx`);
+        showToast('Custom Excel report downloaded.');
+      } else if (format === 'PDF') {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+        doc.setFontSize(13);
+        doc.text(`HSE Screening & Training Report (${role}) - ${stamp}`, 40, 35);
+        doc.setFontSize(9);
+        doc.text(`Generated by: ${currentUser.username}`, 40, 50);
+
+        const bodyRows = rowsSource.map(r => selectedCols.map(col => String(r[col] || '')));
+        doc.autoTable({
+          head: [selectedCols],
+          body: bodyRows,
+          startY: 62,
+          styles: { fontSize: 7, cellPadding: 3 },
+          headStyles: { fillColor: [15, 23, 42] }
+        });
+        doc.save(`HSE_${role}_Custom_Report_${stamp}.pdf`);
+        showToast('Custom PDF report downloaded.');
+      }
+    }
+
+    // ==================== REQUESTER LOGIC ====================
     function setTodayDate() {
       const today = new Date().toISOString().split('T')[0];
       const el = document.getElementById('reqDate');
@@ -739,28 +1056,44 @@
     }
 
     function renderRequesterTable() {
+      const s = appData.settings || {};
+      const viewAll = s.requesterCanViewAll !== false;
+      document.getElementById('reqRestrictedNotice').classList.toggle('hidden', viewAll);
+
+      const allowedCols = getAllowedColumnsForRole('REQUESTER');
+      const thead = document.getElementById('requesterTableHead');
       const tbody = document.getElementById('requesterTableBody');
+
+      thead.innerHTML = '<tr>' +
+        allowedCols.map(c => `<th class="p-2">${c}</th>`).join('') +
+        '<th class="p-2 text-right">Action</th></tr>';
+
+      const q = (document.getElementById('reqSearch').value || '').toLowerCase();
       tbody.innerHTML = '';
-      appData.records.forEach(r => {
-        tbody.innerHTML += `
-          <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-bold">${r['SR NO']}</td>
-            <td class="p-2.5">${r['Request Date']}</td>
-            <td class="p-2.5">${r['Site Name']} <span class="text-slate-400">(${r['Site Code']})</span></td>
-            <td class="p-2.5 font-semibold">${r['Name']}</td>
-            <td class="p-2.5 font-medium text-slate-900">${r['Designation'] || '-'}</td>
-            <td class="p-2.5 text-slate-600">${r['Designation Assigned'] || '<span class="italic text-slate-400">Pending Trainer</span>'}</td>
-            <td class="p-2.5">${r['Qualification']}</td>
-            <td class="p-2.5">${r['AGE']}</td>
-            <td class="p-2.5">${getResultBadge(r['Test Result'])}</td>
-            <td class="p-2.5 text-right">
-              <button onclick="openRequesterDesigModal(${r._rowIndex})"
-                class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-2.5 py-1 rounded text-xs">
-                Edit Desig.
-              </button>
-            </td>
-          </tr>`;
-      });
+
+      getVisibleRecordsForRole('REQUESTER')
+        .filter(r => Object.values(r).join(' ').toLowerCase().includes(q))
+        .forEach(r => {
+          const cells = allowedCols.map(col => {
+            if (col === 'SR NO') return `<td class="p-2 font-bold">${r[col]}</td>`;
+            if (col === 'Name') return `<td class="p-2 font-semibold text-slate-900">${r[col]}</td>`;
+            if (col === 'Designation') return `<td class="p-2 font-medium text-slate-900">${r[col] || '-'}</td>`;
+            if (col === 'Designation Assigned') return `<td class="p-2 text-slate-600">${r[col] || '<span class="italic text-slate-400">Pending Trainer</span>'}</td>`;
+            if (col === 'Test Result') return `<td class="p-2">${getResultBadge(r[col])}</td>`;
+            return `<td class="p-2">${r[col] || '-'}</td>`;
+          }).join('');
+
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50">
+              ${cells}
+              <td class="p-2 text-right">
+                <button onclick="openRequesterDesigModal(${r._rowIndex})"
+                  class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-2.5 py-1 rounded text-[11px]">
+                  Edit Desig.
+                </button>
+              </td>
+            </tr>`;
+        });
     }
 
     function openRequesterDesigModal(rowIndex) {
@@ -806,34 +1139,44 @@
       }
     }
 
+    // ==================== TRAINER LOGIC ====================
     function renderTrainerTable() {
+      const s = appData.settings || {};
+      const viewAll = s.trainerCanViewAll !== false;
+      document.getElementById('trnRestrictedNotice').classList.toggle('hidden', viewAll);
+
+      const allowedCols = getAllowedColumnsForRole('TRAINER');
+      const thead = document.getElementById('trainerTableHead');
       const tbody = document.getElementById('trainerTableBody');
+
+      thead.innerHTML = '<tr>' +
+        allowedCols.map(c => `<th class="p-2">${c}</th>`).join('') +
+        '<th class="p-2 text-right">Action</th></tr>';
+
       const query = (document.getElementById('trainerSearch').value || '').toLowerCase();
       const filterStatus = document.getElementById('trainerStatusFilter').value;
       tbody.innerHTML = '';
 
-      appData.records
+      getVisibleRecordsForRole('TRAINER')
         .filter(r => {
           const matchesStatus = filterStatus === 'ALL' || r['Test Result'] === filterStatus;
           const hay = `${r['SR NO']} ${r['Name']} ${r['Site Name']} ${r['Site Code']} ${r['Designation']} ${r['Designation Assigned']}`.toLowerCase();
           return matchesStatus && hay.includes(query);
         })
         .forEach(r => {
+          const cells = allowedCols.map(col => {
+            if (col === 'SR NO') return `<td class="p-2 font-bold">${r[col]}</td>`;
+            if (col === 'Name' || col === 'Designation Assigned') return `<td class="p-2 font-semibold text-slate-900">${r[col] || '-'}</td>`;
+            if (col === 'Test Result') return `<td class="p-2">${getResultBadge(r[col])}</td>`;
+            return `<td class="p-2">${r[col] || '-'}</td>`;
+          }).join('');
+
           tbody.innerHTML += `
             <tr class="hover:bg-slate-50">
-              <td class="p-2.5 font-bold">${r['SR NO']}</td>
-              <td class="p-2.5">${r['Site Name']} <span class="font-semibold text-slate-500">[${r['Site Code']}]</span></td>
-              <td class="p-2.5 font-semibold text-slate-900">${r['Name']}</td>
-              <td class="p-2.5">${r['Designation'] || '-'}</td>
-              <td class="p-2.5 font-semibold text-slate-900">${r['Designation Assigned'] || '-'}</td>
-              <td class="p-2.5">${r['Qualification']} / ${r['AGE']}y</td>
-              <td class="p-2.5">${r['Training Centre'] || '-'}</td>
-              <td class="p-2.5">${r['Traning Name'] || '-'}</td>
-              <td class="p-2.5">${getResultBadge(r['Test Result'])}</td>
-              <td class="p-2.5">${r['Trained By'] || '-'}</td>
-              <td class="p-2.5 text-right">
+              ${cells}
+              <td class="p-2 text-right">
                 <button onclick="openTrainerModal(${r._rowIndex})"
-                  class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-3 py-1 rounded text-xs">
+                  class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-3 py-1 rounded text-[11px]">
                   Update
                 </button>
               </td>
@@ -899,6 +1242,96 @@
           closeTrainerModal();
           renderTrainerTable();
           showToast('Screening record & assigned designation updated.');
+        }
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
+    // ==================== SAFETY MANAGER DASHBOARD ====================
+    function togglePanelCard(cardId) {
+      document.getElementById(cardId).classList.toggle('hidden');
+    }
+
+    function renderPortalUsersTable() {
+      const tbody = document.getElementById('portalUsersTableBody');
+      tbody.innerHTML = '';
+      (appData.users || []).forEach(u => {
+        const badgeClass = u.role === 'MANAGER'
+          ? 'bg-slate-900 text-white'
+          : (u.role === 'TRAINER' ? 'bg-amber-100 text-amber-900' : 'bg-sky-100 text-sky-900');
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2 font-semibold text-slate-900">${u.username}</td>
+            <td class="p-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${badgeClass}">${u.role}</span></td>
+            <td class="p-2 text-slate-600">${u.info || '-'}</td>
+          </tr>`;
+      });
+    }
+
+    async function handleAddUser(e) {
+      e.preventDefault();
+      const newUser = {
+        role: document.getElementById('newUserRole').value,
+        username: document.getElementById('newUsername').value.trim(),
+        password: document.getElementById('newUserPassword').value.trim(),
+        info: document.getElementById('newUserInfo').value.trim()
+      };
+
+      showLoader('Creating User Account...');
+      try {
+        const res = await callBackend('addPortalUser', { newUser });
+        hideLoader();
+        if (!res.success) {
+          showToast(res.message, true);
+          return;
+        }
+        appData = res.payload;
+        document.getElementById('newUsername').value = '';
+        document.getElementById('newUserPassword').value = '';
+        document.getElementById('newUserInfo').value = '';
+        renderPortalUsersTable();
+        refreshLoginDropdown();
+        showToast(`User "${newUser.username}" added (${newUser.role}).`);
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
+    function syncToggleInputsFromState() {
+      const s = appData.settings || {};
+      const keys = [
+        'requesterCanViewAll', 'requesterCanDownloadExcel', 'requesterCanDownloadPdf',
+        'requesterShowMobile', 'requesterShowAadhaar', 'requesterShowDobAge',
+        'trainerCanViewAll', 'trainerCanDownloadExcel', 'trainerCanDownloadPdf',
+        'trainerShowMobile', 'trainerShowAadhaar', 'trainerShowDobAge'
+      ];
+      keys.forEach(k => {
+        const el = document.getElementById('toggle-' + k);
+        if (el) el.checked = s[k] !== false;
+      });
+    }
+
+    async function saveAccessToggles() {
+      const keys = [
+        'requesterCanViewAll', 'requesterCanDownloadExcel', 'requesterCanDownloadPdf',
+        'requesterShowMobile', 'requesterShowAadhaar', 'requesterShowDobAge',
+        'trainerCanViewAll', 'trainerCanDownloadExcel', 'trainerCanDownloadPdf',
+        'trainerShowMobile', 'trainerShowAadhaar', 'trainerShowDobAge'
+      ];
+      const settings = {};
+      keys.forEach(k => {
+        const el = document.getElementById('toggle-' + k);
+        settings[k] = el ? el.checked : true;
+      });
+
+      showLoader('Saving Visibility & Download Toggles...');
+      try {
+        const res = await callBackend('saveAccessSettings', { settings });
+        hideLoader();
+        if (res.success) {
+          appData = res.payload;
+          showToast('Visibility & download toggles updated.');
         }
       } catch (err) {
         handleError(err);
@@ -983,10 +1416,6 @@
               <td class="p-2 max-w-xs truncate" title="${r['Remark']}">${r['Remark']}</td>
             </tr>`;
         });
-    }
-
-    function toggleMasterDrawer() {
-      document.getElementById('masterEditorCard').classList.toggle('hidden');
     }
 
     function renderMasterLists() {
