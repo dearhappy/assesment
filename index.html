@@ -8,7 +8,8 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
     .corporate-shadow { box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08); }
@@ -16,6 +17,13 @@
     .badge-fail { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
     .badge-train { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
     .badge-pend { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+    .row-completed { background-color: #ecfdf5 !important; }
+    .row-completed:hover { background-color: #d1fae5 !important; }
+    .cr80-card {
+      width: 100%;
+      max-width: 480px;
+      min-height: 285px;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -106,92 +114,55 @@
     <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">New Joiner Safety Screening Request</h2>
-          <p class="text-xs text-slate-500">Enter requested Designation here; Trainer will separately enter Designation Assigned after assessment.</p>
+          <h2 class="text-lg font-bold text-slate-900">Request Multiple New Joiners for Safety Screening</h2>
+          <p class="text-xs text-slate-500">Enter site details once and add one or more new joiner rows below.</p>
         </div>
-        <span class="text-xs font-semibold bg-amber-100 text-amber-900 px-3 py-1 rounded-full">
-          Auto-Synced to Master Sheet
-        </span>
+        <button type="button" onclick="addBatchJoinerRow()"
+          class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-3.5 py-2 rounded-lg text-xs shadow-xs transition">
+          + Add Another Joiner
+        </button>
       </div>
 
-      <form id="requesterForm" onsubmit="handleRequesterSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Requested Date (Auto)</label>
-          <input type="date" id="reqDate" readonly
-            class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-700 font-medium cursor-not-allowed" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Site Name *</label>
-          <input type="text" id="reqSiteName" required placeholder="e.g., Blast Furnace Expansion"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Site Code *</label>
-          <input type="text" id="reqSiteCode" required placeholder="e.g., SITE-04"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase focus:ring-2 focus:ring-amber-500 outline-none" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Candidate Full Name *</label>
-          <input type="text" id="reqName" required placeholder="Enter full name"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Designation (Requester) *</label>
-          <input type="text" id="reqDesignation" required placeholder="e.g., Scaffolder / Rigger / Welder"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Qualification *</label>
-          <select id="reqQualification" required
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-amber-500 outline-none">
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile No *</label>
-          <input type="tel" id="reqMobile" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Aadhaar No *</label>
-          <input type="text" id="reqAadhaar" required pattern="[0-9]{12}" maxlength="12" placeholder="12-digit Aadhaar number"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
-        </div>
-
-        <div class="grid grid-cols-3 gap-2">
-          <div class="col-span-2">
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth *</label>
-            <input type="date" id="reqDob" required onchange="calculateAge()"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+      <form id="requesterBatchForm" onsubmit="handleBatchRequesterSubmit(event)" class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Requested Date (Auto)</label>
+            <input type="date" id="reqDate" readonly
+              class="w-full rounded-lg border border-slate-200 bg-slate-200/70 px-3 py-2 text-sm text-slate-700 font-medium cursor-not-allowed" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Age (Auto)</label>
-            <input type="text" id="reqAge" readonly placeholder="--"
-              class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-bold text-slate-800 text-center" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Site Name *</label>
+            <input type="text" id="reqSiteName" required placeholder="e.g., Blast Furnace Expansion"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Site Code *</label>
+            <input type="text" id="reqSiteCode" required placeholder="e.g., SITE-04"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase focus:ring-2 focus:ring-amber-500 outline-none" />
           </div>
         </div>
 
-        <div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-2">
+        <div id="batchJoinersContainer" class="space-y-3"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button type="button" onclick="addBatchJoinerRow()"
+            class="text-xs font-semibold text-slate-700 hover:text-slate-900 underline">
+            + Add More Joiner Row
+          </button>
           <button type="submit"
             class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-6 py-2.5 rounded-lg text-sm shadow transition">
-            Submit Screening Request
+            Submit All New Joiners
           </button>
         </div>
       </form>
     </div>
 
     <!-- Custom Report Builder for Requester -->
-    <div id="requesterReportCard" class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+    <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
           <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Custom Report Builder (Excel & PDF)</h3>
-          <p class="text-xs text-slate-500">Select the columns you want in your report and download in Excel or PDF.</p>
+          <p class="text-xs text-slate-500">Select columns for your report and download in Excel or PDF.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="selectAllReportCols('REQUESTER', true)" class="text-xs px-2.5 py-1.5 rounded border border-slate-300 hover:bg-slate-100 font-medium">Select All</button>
@@ -209,59 +180,48 @@
       <div id="reqColumnSelector" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs"></div>
     </div>
 
-    <!-- All New Joiner Details Table (Requester) -->
+    <!-- 3-Stage Pipeline Tabs + Table (Requester) -->
     <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">All New Joiner Details</h3>
-        <input type="text" id="reqSearch" onkeyup="renderRequesterTable()" placeholder="Search Name / Site / SR No..."
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">All New Joiner Details (Click Any Row for ID Card & Edit)</h3>
+          <p class="text-xs text-slate-500">Completed assessments appear highlighted in green under Panel 3.</p>
+        </div>
+        <input type="text" id="reqSearch" onkeyup="renderRolePipelineTable('REQUESTER')" placeholder="Search Name / Site / SR No..."
           class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-64 focus:ring-2 focus:ring-amber-500 outline-none" />
       </div>
+
+      <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold mb-4">
+        <button type="button" onclick="setPipelineTab('REQUESTER', 'REQUESTED')" id="req-stage-REQUESTED"
+          class="py-2 rounded-lg bg-white text-slate-900 shadow-xs transition">
+          1. Requested (<span id="req-cnt-REQUESTED">0</span>)
+        </button>
+        <button type="button" onclick="setPipelineTab('REQUESTER', 'ASSIGNED')" id="req-stage-ASSIGNED"
+          class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+          2. Pending for Assigned (<span id="req-cnt-ASSIGNED">0</span>)
+        </button>
+        <button type="button" onclick="setPipelineTab('REQUESTER', 'COMPLETED')" id="req-stage-COMPLETED"
+          class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+          3. Assessment Completed (<span id="req-cnt-COMPLETED">0</span>)
+        </button>
+      </div>
+
       <div id="reqRestrictedNotice" class="hidden bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3 rounded-lg mb-3 font-medium">
         Safety Manager has disabled full joiner details view for Requesters. Showing your submitted requests.
       </div>
+
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-[11px] whitespace-nowrap">
           <thead id="requesterTableHead" class="bg-slate-100 text-slate-700 border-b border-slate-200"></thead>
-          <tbody id="requesterTableBody" class="divide-y divide-slate-100"></tbody>
+          <tbody id="requesterTableBody" class="divide-y divide-slate-200"></tbody>
         </table>
       </div>
     </div>
   </section>
 
-  <!-- Requester Update Designation Modal -->
-  <div id="requesterDesigModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
-        <div>
-          <h3 class="font-bold text-base">Update Requester Designation</h3>
-          <p id="reqModalCandidateInfo" class="text-xs text-amber-400 mt-0.5"></p>
-        </div>
-        <button onclick="closeRequesterDesigModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
-      </div>
-
-      <form onsubmit="handleRequesterDesignationSave(event)" class="p-6 space-y-4 text-xs">
-        <input type="hidden" id="reqEditRowIndex" />
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Designation (Requester) *</label>
-          <input type="text" id="reqEditDesignation" required
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-amber-500 outline-none" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeRequesterDesigModal()"
-            class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Cancel</button>
-          <button type="submit"
-            class="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow">
-            Update Designation
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- ==================== PANEL 2: TRAINER VIEW ==================== -->
   <section id="trainerView" class="hidden max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
-    <!-- Custom Report Builder for Trainer -->
-    <div id="trainerReportCard" class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
+    <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
           <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Custom Report Builder (Excel & PDF)</h3>
@@ -286,21 +246,26 @@
     <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Trainer Assessment & All New Joiner Details</h2>
-          <p class="text-xs text-slate-500">View all new joiner details, review Requester's Designation, and enter Trainer's Designation Assigned & screening results.</p>
+          <h2 class="text-lg font-bold text-slate-900">Trainer Assessment Console (Click Any Row for ID Card & Update)</h2>
+          <p class="text-xs text-slate-500">Assign yourself to start assessment in Tab 1, complete training in Tab 2, and view completed green rows in Tab 3.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <input type="text" id="trainerSearch" onkeyup="renderTrainerTable()" placeholder="Search Name / Site / SR No..."
-            class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs focus:ring-2 focus:ring-amber-500 outline-none" />
-          <select id="trainerStatusFilter" onchange="renderTrainerTable()"
-            class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white">
-            <option value="ALL">All Records</option>
-            <option value="Pending Screening">Pending Screening</option>
-            <option value="Training Required">Training Required</option>
-            <option value="Pass">Pass</option>
-            <option value="Fail">Fail</option>
-          </select>
-        </div>
+        <input type="text" id="trainerSearch" onkeyup="renderRolePipelineTable('TRAINER')" placeholder="Search Name / Site / SR No..."
+          class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-64 focus:ring-2 focus:ring-amber-500 outline-none" />
+      </div>
+
+      <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold mb-4">
+        <button type="button" onclick="setPipelineTab('TRAINER', 'REQUESTED')" id="trn-stage-REQUESTED"
+          class="py-2 rounded-lg bg-white text-slate-900 shadow-xs transition">
+          1. Requested (<span id="trn-cnt-REQUESTED">0</span>)
+        </button>
+        <button type="button" onclick="setPipelineTab('TRAINER', 'ASSIGNED')" id="trn-stage-ASSIGNED"
+          class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+          2. Pending for Assigned (<span id="trn-cnt-ASSIGNED">0</span>)
+        </button>
+        <button type="button" onclick="setPipelineTab('TRAINER', 'COMPLETED')" id="trn-stage-COMPLETED"
+          class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+          3. Assessment Completed (<span id="trn-cnt-COMPLETED">0</span>)
+        </button>
       </div>
 
       <div id="trnRestrictedNotice" class="hidden bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3 rounded-lg mb-3 font-medium">
@@ -316,96 +281,12 @@
     </div>
   </section>
 
-  <!-- Trainer Update Modal -->
-  <div id="trainerModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
-        <div>
-          <h3 class="font-bold text-base">Update Screening & Training Record</h3>
-          <p id="modalCandidateInfo" class="text-xs text-amber-400 mt-0.5"></p>
-        </div>
-        <button onclick="closeTrainerModal()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
-      </div>
-
-      <form onsubmit="handleTrainerSave(event)" class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-        <input type="hidden" id="editRowIndex" />
-
-        <div class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between">
-          <span class="font-semibold text-slate-600">Designation (Entered by Requester):</span>
-          <span id="modalRequesterDesignation" class="font-bold text-slate-900"></span>
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Designation Assigned (By Trainer) *</label>
-          <input type="text" id="editDesignationAssigned" required placeholder="Trainer-assigned trade/role"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2" />
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Test Result *</label>
-          <select id="editTestResult" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white font-semibold">
-            <option value="Pending Screening">Pending Screening</option>
-            <option value="Pass">Pass</option>
-            <option value="Fail">Fail</option>
-            <option value="Training Required">Training Required</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Training Centre *</label>
-          <select id="editTrainingCentre" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"></select>
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Training Name *</label>
-          <select id="editTrainingName" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"></select>
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Experience (Years / Details) *</label>
-          <input type="text" id="editExperience" required placeholder="e.g., 4 Years Gulf / Industrial"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2" />
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Trained By *</label>
-          <select id="editTrainedBy" required class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"></select>
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Training Start Date</label>
-          <input type="date" id="editStartDate" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Training Completion Date</label>
-          <input type="date" id="editCompletionDate" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
-        </div>
-
-        <div class="sm:col-span-2">
-          <label class="block font-semibold text-slate-700 mb-1">Trainer Remark</label>
-          <textarea id="editRemark" rows="2" placeholder="Assessment observations, PPE compliance, practical test notes..."
-            class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
-        </div>
-
-        <div class="sm:col-span-2 flex justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeTrainerModal()"
-            class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold">Cancel</button>
-          <button type="submit"
-            class="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow">
-            Save & Sync to Sheet
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- ==================== PANEL 3: SAFETY MANAGER DASHBOARD ==================== -->
   <section id="managerView" class="hidden max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl corporate-shadow border border-slate-200">
       <div>
         <h2 class="text-xl font-bold text-slate-900">Executive HSE Screening Dashboard</h2>
-        <p class="text-xs text-slate-500">Live site-wise analytics, user account creation, visibility/download toggles, dropdown masters, and Excel export.</p>
+        <p class="text-xs text-slate-500">Assign trainers, inspect CR80 ID cards on row click, manage users & visibility toggles, and export Excel.</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button onclick="togglePanelCard('userManagerCard')"
@@ -446,7 +327,7 @@
         <p id="kpiTraining" class="text-2xl font-bold text-amber-600 mt-1">0</p>
       </div>
       <div class="bg-white p-4 rounded-xl corporate-shadow border-l-4 border-sky-500 col-span-2 sm:col-span-1">
-        <p class="text-[11px] font-semibold uppercase text-slate-500">Pending Screening</p>
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Unassigned / Pending</p>
         <p id="kpiPending" class="text-2xl font-bold text-sky-600 mt-1">0</p>
       </div>
     </div>
@@ -516,7 +397,6 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-        <!-- Requester Toggles -->
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
           <h4 class="font-bold text-slate-900 text-sm border-b border-slate-200 pb-2">Requester Panel Controls</h4>
           <label class="flex items-center justify-between cursor-pointer">
@@ -545,7 +425,6 @@
           </label>
         </div>
 
-        <!-- Trainer Toggles -->
         <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
           <h4 class="font-bold text-slate-900 text-sm border-b border-slate-200 pb-2">Trainer Panel Controls</h4>
           <label class="flex items-center justify-between cursor-pointer">
@@ -652,45 +531,275 @@
       </div>
     </div>
 
-    <!-- Complete Master Register Table -->
+    <!-- 3-Stage Pipeline Tabs + Table (Safety Manager) -->
     <div class="bg-white rounded-2xl corporate-shadow border border-slate-200 p-6">
       <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
-        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Complete Screening & Training Register</h3>
-        <input type="text" id="managerSearch" onkeyup="renderManagerDashboard()"
-          placeholder="Filter by Site, Code, Name, Designation, Result..."
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700">Screening & Training Register (Click Any Row for CR80 ID Card & Trainer Assignment)</h3>
+          <p class="text-xs text-slate-500">Assign trainers directly or click any candidate row to view/download their ID Card.</p>
+        </div>
+        <input type="text" id="managerSearch" onkeyup="renderRolePipelineTable('MANAGER')"
+          placeholder="Filter by Site, Code, Name, Trainer, Result..."
           class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs w-72 focus:ring-2 focus:ring-amber-500 outline-none" />
       </div>
 
-      <div class="overflow-x-auto max-h-[520px]">
+      <div class="grid grid-cols-3 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold mb-4">
+        <button type="button" onclick="setPipelineTab('MANAGER', 'REQUESTED')" id="mgr-stage-REQUESTED"
+          class="py-2 rounded-lg bg-white text-slate-900 shadow-xs transition">
+          1. Requested (<span id="mgr-cnt-REQUESTED">0</span>)
+        </button>
+        <button type="button" onclick="setPipelineTab('MANAGER', 'ASSIGNED')" id="mgr-stage-ASSIGNED"
+          class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+          2. Pending for Assigned (<span id="mgr-cnt-ASSIGNED">0</span>)
+        </button>
+        <button type="button" onclick="setPipelineTab('MANAGER', 'COMPLETED')" id="mgr-stage-COMPLETED"
+          class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+          3. Assessment Completed (<span id="mgr-cnt-COMPLETED">0</span>)
+        </button>
+      </div>
+
+      <div class="overflow-x-auto max-h-[540px]">
         <table class="w-full text-left border-collapse text-[11px] whitespace-nowrap">
-          <thead class="sticky top-0 bg-slate-900 text-white z-10">
-            <tr>
-              <th class="p-2.5">SR NO</th>
-              <th class="p-2.5">Site Name</th>
-              <th class="p-2.5">Site Code</th>
-              <th class="p-2.5">Training Centre</th>
-              <th class="p-2.5">Name</th>
-              <th class="p-2.5">Designation</th>
-              <th class="p-2.5">Traning Name</th>
-              <th class="p-2.5">Qualification</th>
-              <th class="p-2.5">Experience</th>
-              <th class="p-2.5">Test Result</th>
-              <th class="p-2.5">Designation Assigned</th>
-              <th class="p-2.5">MOBILE NO</th>
-              <th class="p-2.5">Trained By</th>
-              <th class="p-2.5">Aadhaar No</th>
-              <th class="p-2.5">DOB</th>
-              <th class="p-2.5">AGE</th>
-              <th class="p-2.5">Training Start Date</th>
-              <th class="p-2.5">Training Completion Date</th>
-              <th class="p-2.5">Remark</th>
-            </tr>
-          </thead>
+          <thead id="managerTableHead" class="sticky top-0 bg-slate-900 text-white z-10"></thead>
           <tbody id="managerRegisterBody" class="divide-y divide-slate-200"></tbody>
         </table>
       </div>
     </div>
   </section>
+
+  <!-- ==================== UNIVERSAL CR80 ID-CARD & EDIT MODAL ==================== -->
+  <div id="joinerCardModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm sm:text-base">Individual New Joiner CR80 ID Card & Live Update</h3>
+          <p id="cardModalSub" class="text-[11px] text-amber-400"></p>
+        </div>
+        <button onclick="closeJoinerCardModal()" class="text-slate-400 hover:text-white text-xl font-bold leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT: CR80 ID-Card Sized Visual Preview -->
+        <div class="lg:col-span-6 flex flex-col items-center space-y-3">
+          <div id="cr80PrintableCard" class="cr80-card rounded-xl overflow-hidden border-2 border-slate-900 bg-white shadow-lg flex flex-col justify-between">
+            <div class="bg-slate-900 text-white px-3.5 py-2 flex items-center justify-between border-b-2 border-amber-500">
+              <div class="flex items-center gap-2">
+                <span class="bg-amber-500 text-slate-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded">HSE</span>
+                <div>
+                  <p class="text-[10px] font-bold tracking-wider uppercase leading-none">SAFETY SCREENING PASS</p>
+                  <p id="idCardSiteLine" class="text-[8.5px] text-slate-300 mt-0.5"></p>
+                </div>
+              </div>
+              <div class="text-right">
+                <span id="idCardSrBadge" class="text-[10px] font-extrabold text-amber-400 block leading-none"></span>
+                <span id="idCardDateLine" class="text-[8px] text-slate-300"></span>
+              </div>
+            </div>
+
+            <div class="px-3.5 py-2.5 flex-1 grid grid-cols-12 gap-2.5 text-[9.5px] leading-snug items-center bg-gradient-to-br from-white via-slate-50 to-slate-100">
+              <div class="col-span-8 space-y-1.5">
+                <div>
+                  <span class="text-[7.5px] uppercase font-bold text-slate-400 block">Candidate Name</span>
+                  <span id="idCardName" class="text-xs font-extrabold text-slate-900 uppercase block"></span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div>
+                    <span class="text-[7.5px] uppercase font-bold text-slate-400 block">Req. Designation</span>
+                    <span id="idCardReqDesig" class="font-semibold text-slate-800 block"></span>
+                  </div>
+                  <div>
+                    <span class="text-[7.5px] uppercase font-bold text-slate-400 block">Assigned Desig.</span>
+                    <span id="idCardAssDesig" class="font-bold text-indigo-900 block"></span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div>
+                    <span class="text-[7.5px] uppercase font-bold text-slate-400 block">Qualification / Exp</span>
+                    <span id="idCardQualExp" class="font-medium text-slate-700 block"></span>
+                  </div>
+                  <div>
+                    <span class="text-[7.5px] uppercase font-bold text-slate-400 block">DOB / Age</span>
+                    <span id="idCardDobAge" class="font-medium text-slate-700 block"></span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div>
+                    <span class="text-[7.5px] uppercase font-bold text-slate-400 block">Mobile / Aadhaar</span>
+                    <span id="idCardIds" class="font-medium text-slate-700 block"></span>
+                  </div>
+                  <div>
+                    <span class="text-[7.5px] uppercase font-bold text-slate-400 block">Training / Centre</span>
+                    <span id="idCardTraining" class="font-medium text-slate-700 block"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-span-4 h-full flex flex-col justify-between items-center border-l border-slate-200 pl-2 py-0.5 text-center">
+                <div class="w-full">
+                  <span class="text-[7.5px] uppercase font-bold text-slate-400 block mb-1">Assessment Status</span>
+                  <div id="idCardStatusPill" class="text-[9px] font-extrabold px-1.5 py-1 rounded uppercase tracking-wide"></div>
+                </div>
+                <div class="w-full my-1">
+                  <span class="text-[7.5px] uppercase font-bold text-slate-400 block">Assigned Trainer</span>
+                  <span id="idCardTrainer" class="text-[9px] font-bold text-slate-800 block"></span>
+                </div>
+                <div class="w-full">
+                  <span class="text-[7.5px] uppercase font-bold text-slate-400 block">Valid / Comp. Date</span>
+                  <span id="idCardCompDate" class="text-[8.5px] font-semibold text-slate-700 block"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-slate-100 border-t border-slate-200 px-3.5 py-1.5 flex items-center justify-between gap-2 text-[8px] text-slate-600">
+              <span id="idCardRemark" class="leading-tight">Remark: -</span>
+              <span class="font-bold text-slate-800 shrink-0">CR80 HSE VERIFIED</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-2.5 w-full">
+            <button type="button" onclick="downloadJoinerIdCard('PNG')"
+              class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2 rounded-lg text-xs shadow transition">
+              Download ID Card (PNG)
+            </button>
+            <button type="button" onclick="downloadJoinerIdCard('PDF')"
+              class="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-4 py-2 rounded-lg text-xs shadow transition">
+              Download ID Card (PDF)
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: Role-Specific Update Controls -->
+        <div class="lg:col-span-6 bg-slate-50 rounded-xl border border-slate-200 p-4 text-xs space-y-3">
+          <input type="hidden" id="cardRowIndex" />
+
+          <form id="cardRequesterForm" onsubmit="saveCardRequesterEdit(event)" class="hidden space-y-3">
+            <h4 class="font-bold text-slate-900 text-sm border-b border-slate-200 pb-1.5">Requester Update Details</h4>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Site Name *</label>
+                <input type="text" id="cardReqSiteName" required class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Site Code *</label>
+                <input type="text" id="cardReqSiteCode" required class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 uppercase" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Candidate Name *</label>
+                <input type="text" id="cardReqName" required class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Designation (Requester) *</label>
+                <input type="text" id="cardReqDesig" required class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Qualification *</label>
+                <select id="cardReqQual" required class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"></select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Mobile No</label>
+                <input type="text" id="cardReqMobile" maxlength="10" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Aadhaar No</label>
+                <input type="text" id="cardReqAadhaar" maxlength="12" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <div class="col-span-2">
+                  <label class="block font-semibold text-slate-700 mb-1">DOB</label>
+                  <input type="date" id="cardReqDob" onchange="calcCardModalAge()" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Age</label>
+                  <input type="text" id="cardReqAge" readonly class="w-full rounded border border-slate-200 bg-slate-200 px-2 py-1.5 text-center font-bold" />
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-end pt-2">
+              <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2 rounded-lg shadow">
+                Save Requester Updates
+              </button>
+            </div>
+          </form>
+
+          <form id="cardTrainerForm" onsubmit="saveCardTrainerEdit(event)" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <h4 class="font-bold text-slate-900 text-sm">Trainer Assessment & Assignment</h4>
+              <button type="button" onclick="quickSelfAssignTrainer()"
+                class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-2.5 py-1 rounded text-[11px]">
+                Assign My Name & Start
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Assigned Trainer *</label>
+                <select id="cardTrnTrainedBy" required class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"></select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Test Result *</label>
+                <select id="cardTrnResult" required class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-semibold">
+                  <option value="Pending Screening">Pending Screening</option>
+                  <option value="Training Required">Training Required</option>
+                  <option value="Pass">Pass (Complete)</option>
+                  <option value="Fail">Fail (Complete)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Designation Assigned *</label>
+                <input type="text" id="cardTrnAssDesig" required placeholder="Final approved trade"
+                  class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Experience *</label>
+                <input type="text" id="cardTrnExp" required placeholder="e.g., 4 Years"
+                  class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Training Centre *</label>
+                <select id="cardTrnCentre" required class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"></select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Training Name *</label>
+                <select id="cardTrnName" required class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5"></select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Training Start Date</label>
+                <input type="date" id="cardTrnStart" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Completion Date</label>
+                <input type="date" id="cardTrnComp" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div class="col-span-2">
+                <label class="block font-semibold text-slate-700 mb-1">Remark</label>
+                <input type="text" id="cardTrnRemark" placeholder="Assessment notes..."
+                  class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+            </div>
+            <div class="flex justify-end pt-1">
+              <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold px-4 py-2 rounded-lg shadow">
+                Save Assessment & Sync
+              </button>
+            </div>
+          </form>
+
+          <form id="cardManagerForm" onsubmit="saveCardManagerAssign(event)" class="hidden space-y-3">
+            <h4 class="font-bold text-slate-900 text-sm border-b border-slate-200 pb-1.5">Safety Manager — Assign Trainer</h4>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Select Trainer to Assign *</label>
+              <select id="cardMgrTrainerSelect" required class="w-full rounded border border-slate-300 bg-white px-3 py-2"></select>
+            </div>
+            <p class="text-[11px] text-slate-500">Assigning a trainer moves this candidate from <strong>1. Requested</strong> into <strong>2. Pending for Assigned</strong> across all panels.</p>
+            <div class="flex justify-end pt-2">
+              <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2 rounded-lg shadow">
+                Assign Trainer
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     // Google Apps Script Web App (/exec) Backend URL
@@ -708,6 +817,14 @@
     let selectedPanel = 'REQUESTER';
     let currentUser = null;
     let appData = { records: [], masters: {}, users: [], settings: {} };
+    let activeCardRecord = null;
+    let batchRowCounter = 0;
+
+    const pipelineTabState = {
+      REQUESTER: 'REQUESTED',
+      TRAINER: 'REQUESTED',
+      MANAGER: 'REQUESTED'
+    };
 
     async function callBackend(action, payload = {}) {
       const response = await fetch(SCRIPT_URL, {
@@ -825,14 +942,15 @@
 
       if (currentUser.role === 'REQUESTER') {
         setTodayDate();
+        initBatchJoinerRows();
         renderColumnSelector('REQUESTER', 'reqColumnSelector');
         applyDownloadToggleButtons('REQUESTER', 'reqBtnExcel', 'reqBtnPdf');
-        renderRequesterTable();
+        renderRolePipelineTable('REQUESTER');
         document.getElementById('requesterView').classList.remove('hidden');
       } else if (currentUser.role === 'TRAINER') {
         renderColumnSelector('TRAINER', 'trnColumnSelector');
         applyDownloadToggleButtons('TRAINER', 'trnBtnExcel', 'trnBtnPdf');
-        renderTrainerTable();
+        renderRolePipelineTable('TRAINER');
         document.getElementById('trainerView').classList.remove('hidden');
       } else if (currentUser.role === 'MANAGER') {
         renderManagerDashboard();
@@ -852,12 +970,23 @@
       document.getElementById('loginView').classList.remove('hidden');
     }
 
+    function getCombinedTrainersList() {
+      const m = appData.masters || {};
+      const fromMasters = m.trainerNames || [];
+      const fromUsers = (appData.users || [])
+        .filter(u => u.role === 'TRAINER')
+        .map(u => u.username);
+      return Array.from(new Set([...fromMasters, ...fromUsers]));
+    }
+
     function populateDropdowns() {
       const m = appData.masters || {};
-      fillSelect('reqQualification', m.qualifications, '-- Select Qualification --');
-      fillSelect('editTrainingCentre', m.trainingCentres, '-- Select Training Centre --');
-      fillSelect('editTrainingName', m.trainingNames, '-- Select Training Name --');
-      fillSelect('editTrainedBy', m.trainerNames, '-- Select Trainer --');
+      const trainers = getCombinedTrainersList();
+      fillSelect('cardReqQual', m.qualifications, '-- Select Qualification --');
+      fillSelect('cardTrnCentre', m.trainingCentres, '-- Select Training Centre --');
+      fillSelect('cardTrnName', m.trainingNames, '-- Select Training Name --');
+      fillSelect('cardTrnTrainedBy', trainers, '-- Select Trainer --');
+      fillSelect('cardMgrTrainerSelect', trainers, '-- Select Trainer --');
     }
 
     function fillSelect(id, items, placeholder) {
@@ -872,8 +1001,170 @@
       });
     }
 
-    // ==================== TOGGLE & COLUMN PERMISSION HELPERS ====================
+    function getRecordStage(rec) {
+      const res = String(rec['Test Result'] || '').trim();
+      const trainer = String(rec['Trained By'] || '').trim();
+      if (res === 'Pass' || res === 'Fail') {
+        return 'COMPLETED';
+      }
+      if (trainer || res === 'Training Required') {
+        return 'ASSIGNED';
+      }
+      return 'REQUESTED';
+    }
+
+    function setPipelineTab(role, stage) {
+      pipelineTabState[role] = stage;
+      const prefix = role === 'REQUESTER' ? 'req' : (role === 'TRAINER' ? 'trn' : 'mgr');
+      ['REQUESTED', 'ASSIGNED', 'COMPLETED'].forEach(st => {
+        const btn = document.getElementById(`${prefix}-stage-${st}`);
+        if (!btn) return;
+        if (st === stage) {
+          btn.className = st === 'COMPLETED'
+            ? 'py-2 rounded-lg bg-emerald-600 text-white shadow-xs transition'
+            : 'py-2 rounded-lg bg-white text-slate-900 shadow-xs transition';
+        } else {
+          btn.className = 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+      renderRolePipelineTable(role);
+    }
+
+    function setTodayDate() {
+      const today = new Date().toISOString().split('T')[0];
+      const el = document.getElementById('reqDate');
+      if (el) el.value = today;
+    }
+
+    function initBatchJoinerRows() {
+      const container = document.getElementById('batchJoinersContainer');
+      container.innerHTML = '';
+      batchRowCounter = 0;
+      addBatchJoinerRow();
+    }
+
+    function addBatchJoinerRow() {
+      batchRowCounter++;
+      const idx = batchRowCounter;
+      const quals = (appData.masters && appData.masters.qualifications) || [];
+      const qualOptions = ['<option value="">-- Qualification --</option>']
+        .concat(quals.map(q => `<option value="${q}">${q}</option>`)).join('');
+
+      const rowHtml = `
+        <div id="batch-row-${idx}" class="batch-joiner-row bg-white border border-slate-300 rounded-xl p-3.5 relative">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">New Joiner Entry #${idx}</span>
+            <button type="button" onclick="removeBatchJoinerRow(${idx})" class="text-xs text-rose-600 hover:underline font-semibold">Remove</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Full Name *</label>
+              <input type="text" class="b-name w-full rounded-lg border border-slate-300 px-2.5 py-1.5" required placeholder="Full name" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Designation *</label>
+              <input type="text" class="b-desig w-full rounded-lg border border-slate-300 px-2.5 py-1.5" required placeholder="e.g., Scaffolder" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Qualification *</label>
+              <select class="b-qual w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white" required>${qualOptions}</select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Mobile No *</label>
+              <input type="tel" class="b-mobile w-full rounded-lg border border-slate-300 px-2.5 py-1.5" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Aadhaar No *</label>
+              <input type="text" class="b-aadhaar w-full rounded-lg border border-slate-300 px-2.5 py-1.5" required pattern="[0-9]{12}" maxlength="12" placeholder="12-digit" />
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div class="col-span-2">
+                <label class="block font-semibold text-slate-700 mb-1">DOB *</label>
+                <input type="date" class="b-dob w-full rounded-lg border border-slate-300 px-2 py-1.5" required onchange="calcBatchRowAge(this)" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Age</label>
+                <input type="text" class="b-age w-full rounded-lg border border-slate-200 bg-slate-100 px-1 py-1.5 text-center font-bold" readonly placeholder="--" />
+              </div>
+            </div>
+          </div>
+        </div>`;
+      document.getElementById('batchJoinersContainer').insertAdjacentHTML('beforeend', rowHtml);
+    }
+
+    function removeBatchJoinerRow(idx) {
+      const rows = document.querySelectorAll('.batch-joiner-row');
+      if (rows.length <= 1) {
+        showToast('At least one joiner entry row is required.', true);
+        return;
+      }
+      const el = document.getElementById(`batch-row-${idx}`);
+      if (el) el.remove();
+    }
+
+    function calcBatchRowAge(dobInput) {
+      const row = dobInput.closest('.batch-joiner-row');
+      const ageInput = row.querySelector('.b-age');
+      if (!dobInput.value) {
+        ageInput.value = '';
+        return;
+      }
+      ageInput.value = computeAgeFromDob(dobInput.value);
+    }
+
+    function computeAgeFromDob(dobVal) {
+      const dob = new Date(dobVal);
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const m = today.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+      return age >= 0 ? age : 0;
+    }
+
+    async function handleBatchRequesterSubmit(e) {
+      e.preventDefault();
+      const siteName = document.getElementById('reqSiteName').value.trim();
+      const siteCode = document.getElementById('reqSiteCode').value.trim().toUpperCase();
+      const requestDate = document.getElementById('reqDate').value;
+
+      const candidates = [];
+      document.querySelectorAll('.batch-joiner-row').forEach(row => {
+        candidates.push({
+          name: row.querySelector('.b-name').value.trim(),
+          designation: row.querySelector('.b-desig').value.trim(),
+          qualification: row.querySelector('.b-qual').value,
+          mobileNo: row.querySelector('.b-mobile').value.trim(),
+          aadhaarNo: row.querySelector('.b-aadhaar').value.trim(),
+          dob: row.querySelector('.b-dob').value,
+          age: row.querySelector('.b-age').value
+        });
+      });
+
+      showLoader(`Submitting ${candidates.length} New Joiner(s)...`);
+      try {
+        const res = await callBackend('submitBatchRequests', {
+          siteName,
+          siteCode,
+          requestDate,
+          candidates,
+          requesterName: currentUser.username
+        });
+        hideLoader();
+        if (res.success) {
+          appData = res.payload;
+          document.getElementById('requesterBatchForm').reset();
+          setTodayDate();
+          initBatchJoinerRows();
+          renderRolePipelineTable('REQUESTER');
+          showToast(`${res.count} new joiner(s) submitted to Panel 1 (Requested).`);
+        }
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
     function getAllowedColumnsForRole(role) {
+      if (role === 'MANAGER') return ALL_EXPORT_COLUMNS;
       const s = appData.settings || {};
       const showMobile = role === 'REQUESTER' ? s.requesterShowMobile !== false : s.trainerShowMobile !== false;
       const showAadhaar = role === 'REQUESTER' ? s.requesterShowAadhaar !== false : s.trainerShowAadhaar !== false;
@@ -888,6 +1179,7 @@
     }
 
     function getVisibleRecordsForRole(role) {
+      if (role === 'MANAGER') return appData.records;
       const s = appData.settings || {};
       const viewAll = role === 'REQUESTER' ? s.requesterCanViewAll !== false : s.trainerCanViewAll !== false;
       if (viewAll) return appData.records;
@@ -912,7 +1204,7 @@
       const container = document.getElementById(containerId);
       if (!container) return;
       const allowedCols = getAllowedColumnsForRole(role);
-      const defaultSelected = ['SR NO', 'Site Name', 'Site Code', 'Name', 'Designation', 'Designation Assigned', 'Test Result', 'Traning Name', 'Remark'];
+      const defaultSelected = ['SR NO', 'Site Name', 'Site Code', 'Name', 'Designation', 'Designation Assigned', 'Trained By', 'Test Result', 'Traning Name', 'Remark'];
 
       container.innerHTML = '';
       allowedCols.forEach(col => {
@@ -926,9 +1218,7 @@
     }
 
     function selectAllReportCols(role, isChecked) {
-      document.querySelectorAll(`.report-col-${role}`).forEach(cb => {
-        cb.checked = isChecked;
-      });
+      document.querySelectorAll(`.report-col-${role}`).forEach(cb => { cb.checked = isChecked; });
     }
 
     function getSelectedReportColumns(role) {
@@ -937,19 +1227,13 @@
 
     function exportCustomReport(role, format) {
       const s = appData.settings || {};
-      if (format === 'EXCEL') {
-        const allowed = role === 'REQUESTER' ? s.requesterCanDownloadExcel !== false : s.trainerCanDownloadExcel !== false;
-        if (!allowed) {
-          showToast('Excel report download is turned OFF by Safety Manager.', true);
-          return;
-        }
+      if (format === 'EXCEL' && !(role === 'REQUESTER' ? s.requesterCanDownloadExcel !== false : s.trainerCanDownloadExcel !== false)) {
+        showToast('Excel report download is turned OFF by Safety Manager.', true);
+        return;
       }
-      if (format === 'PDF') {
-        const allowed = role === 'REQUESTER' ? s.requesterCanDownloadPdf !== false : s.trainerCanDownloadPdf !== false;
-        if (!allowed) {
-          showToast('PDF report download is turned OFF by Safety Manager.', true);
-          return;
-        }
+      if (format === 'PDF' && !(role === 'REQUESTER' ? s.requesterCanDownloadPdf !== false : s.trainerCanDownloadPdf !== false)) {
+        showToast('PDF report download is turned OFF by Safety Manager.', true);
+        return;
       }
 
       const selectedCols = getSelectedReportColumns(role);
@@ -977,7 +1261,7 @@
         XLSX.utils.book_append_sheet(wb, ws, `${role}_Report`);
         XLSX.writeFile(wb, `HSE_${role}_Custom_Report_${stamp}.xlsx`);
         showToast('Custom Excel report downloaded.');
-      } else if (format === 'PDF') {
+      } else {
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
         doc.setFontSize(13);
@@ -998,239 +1282,279 @@
       }
     }
 
-    // ==================== REQUESTER LOGIC ====================
-    function setTodayDate() {
-      const today = new Date().toISOString().split('T')[0];
-      const el = document.getElementById('reqDate');
-      if (el) el.value = today;
-    }
-
-    function calculateAge() {
-      const dobVal = document.getElementById('reqDob').value;
-      if (!dobVal) {
-        document.getElementById('reqAge').value = '';
-        return;
-      }
-      const dob = new Date(dobVal);
-      const today = new Date();
-      let age = today.getFullYear() - dob.getFullYear();
-      const m = today.getMonth() - dob.getMonth();
-      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
-        age--;
-      }
-      document.getElementById('reqAge').value = age >= 0 ? age : 0;
-    }
-
-    async function handleRequesterSubmit(e) {
-      e.preventDefault();
-      const formData = {
-        requestDate: document.getElementById('reqDate').value,
-        siteName: document.getElementById('reqSiteName').value.trim(),
-        siteCode: document.getElementById('reqSiteCode').value.trim().toUpperCase(),
-        name: document.getElementById('reqName').value.trim(),
-        designation: document.getElementById('reqDesignation').value.trim(),
-        qualification: document.getElementById('reqQualification').value,
-        mobileNo: document.getElementById('reqMobile').value.trim(),
-        aadhaarNo: document.getElementById('reqAadhaar').value.trim(),
-        dob: document.getElementById('reqDob').value,
-        age: document.getElementById('reqAge').value
-      };
-
-      showLoader('Submitting Screening Request...');
-      try {
-        const res = await callBackend('submitNewRequest', {
-          formData,
-          requesterName: currentUser.username
-        });
-        hideLoader();
-        if (res.success) {
-          appData = res.payload;
-          document.getElementById('requesterForm').reset();
-          setTodayDate();
-          renderRequesterTable();
-          showToast('Request #SR-' + res.srNo + ' submitted successfully.');
-        }
-      } catch (err) {
-        handleError(err);
-      }
-    }
-
-    function renderRequesterTable() {
+    function renderRolePipelineTable(role) {
       const s = appData.settings || {};
-      const viewAll = s.requesterCanViewAll !== false;
-      document.getElementById('reqRestrictedNotice').classList.toggle('hidden', viewAll);
+      const prefix = role === 'REQUESTER' ? 'req' : (role === 'TRAINER' ? 'trn' : 'mgr');
 
-      const allowedCols = getAllowedColumnsForRole('REQUESTER');
-      const thead = document.getElementById('requesterTableHead');
-      const tbody = document.getElementById('requesterTableBody');
+      if (role === 'REQUESTER') {
+        document.getElementById('reqRestrictedNotice').classList.toggle('hidden', s.requesterCanViewAll !== false);
+      } else if (role === 'TRAINER') {
+        document.getElementById('trnRestrictedNotice').classList.toggle('hidden', s.trainerCanViewAll !== false);
+      }
+
+      const visibleRecords = getVisibleRecordsForRole(role);
+      const counts = { REQUESTED: 0, ASSIGNED: 0, COMPLETED: 0 };
+      visibleRecords.forEach(r => { counts[getRecordStage(r)]++; });
+
+      document.getElementById(`${prefix}-cnt-REQUESTED`).textContent = counts.REQUESTED;
+      document.getElementById(`${prefix}-cnt-ASSIGNED`).textContent = counts.ASSIGNED;
+      document.getElementById(`${prefix}-cnt-COMPLETED`).textContent = counts.COMPLETED;
+
+      const activeStage = pipelineTabState[role];
+      const allowedCols = getAllowedColumnsForRole(role);
+
+      const theadId = role === 'REQUESTER' ? 'requesterTableHead' : (role === 'TRAINER' ? 'trainerTableHead' : 'managerTableHead');
+      const tbodyId = role === 'REQUESTER' ? 'requesterTableBody' : (role === 'TRAINER' ? 'trainerTableBody' : 'managerRegisterBody');
+      const searchId = role === 'REQUESTER' ? 'reqSearch' : (role === 'TRAINER' ? 'trainerSearch' : 'managerSearch');
+
+      const thead = document.getElementById(theadId);
+      const tbody = document.getElementById(tbodyId);
+      const query = (document.getElementById(searchId).value || '').toLowerCase();
 
       thead.innerHTML = '<tr>' +
         allowedCols.map(c => `<th class="p-2">${c}</th>`).join('') +
-        '<th class="p-2 text-right">Action</th></tr>';
+        '<th class="p-2 text-right">Quick Action</th></tr>';
 
-      const q = (document.getElementById('reqSearch').value || '').toLowerCase();
       tbody.innerHTML = '';
+      const trainersList = getCombinedTrainersList();
 
-      getVisibleRecordsForRole('REQUESTER')
-        .filter(r => Object.values(r).join(' ').toLowerCase().includes(q))
+      visibleRecords
+        .filter(r => getRecordStage(r) === activeStage)
+        .filter(r => Object.values(r).join(' ').toLowerCase().includes(query))
         .forEach(r => {
+          const isCompleted = activeStage === 'COMPLETED';
+          const rowClass = isCompleted
+            ? 'row-completed cursor-pointer transition'
+            : 'hover:bg-slate-50 cursor-pointer transition';
+
           const cells = allowedCols.map(col => {
             if (col === 'SR NO') return `<td class="p-2 font-bold">${r[col]}</td>`;
             if (col === 'Name') return `<td class="p-2 font-semibold text-slate-900">${r[col]}</td>`;
-            if (col === 'Designation') return `<td class="p-2 font-medium text-slate-900">${r[col] || '-'}</td>`;
-            if (col === 'Designation Assigned') return `<td class="p-2 text-slate-600">${r[col] || '<span class="italic text-slate-400">Pending Trainer</span>'}</td>`;
+            if (col === 'Designation Assigned') return `<td class="p-2 font-semibold text-indigo-900">${r[col] || '-'}</td>`;
+            if (col === 'Trained By') return `<td class="p-2 font-medium text-slate-800">${r[col] || '<span class="italic text-slate-400">Unassigned</span>'}</td>`;
             if (col === 'Test Result') return `<td class="p-2">${getResultBadge(r[col])}</td>`;
             return `<td class="p-2">${r[col] || '-'}</td>`;
           }).join('');
 
+          let quickActionHtml = `
+            <button type="button" onclick="event.stopPropagation(); openJoinerCardModal(${r._rowIndex})"
+              class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-2.5 py-1 rounded text-[11px]">
+              ID Card
+            </button>`;
+
+          if (role === 'TRAINER' && activeStage === 'REQUESTED') {
+            quickActionHtml = `
+              <button type="button" onclick="event.stopPropagation(); quickAssignRow(${r._rowIndex}, '${currentUser.username}')"
+                class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-2.5 py-1 rounded text-[11px] mr-1">
+                Start / Assign Self
+              </button>
+              <button type="button" onclick="event.stopPropagation(); openJoinerCardModal(${r._rowIndex})"
+                class="bg-slate-800 text-white font-semibold px-2 py-1 rounded text-[11px]">
+                Card
+              </button>`;
+          } else if (role === 'MANAGER' && activeStage !== 'COMPLETED') {
+            const opts = ['<option value="">Assign Trainer...</option>']
+              .concat(trainersList.map(t => `<option value="${t}" ${r['Trained By'] === t ? 'selected' : ''}>${t}</option>`)).join('');
+            quickActionHtml = `
+              <select onclick="event.stopPropagation()" onchange="quickAssignRow(${r._rowIndex}, this.value)"
+                class="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] mr-1">
+                ${opts}
+              </select>
+              <button type="button" onclick="event.stopPropagation(); openJoinerCardModal(${r._rowIndex})"
+                class="bg-slate-800 text-white font-semibold px-2 py-1 rounded text-[11px]">
+                Card
+              </button>`;
+          }
+
           tbody.innerHTML += `
-            <tr class="hover:bg-slate-50">
+            <tr onclick="openJoinerCardModal(${r._rowIndex})" class="${rowClass}">
               ${cells}
-              <td class="p-2 text-right">
-                <button onclick="openRequesterDesigModal(${r._rowIndex})"
-                  class="bg-slate-800 hover:bg-slate-700 text-white font-semibold px-2.5 py-1 rounded text-[11px]">
-                  Edit Desig.
-                </button>
-              </td>
+              <td class="p-2 text-right">${quickActionHtml}</td>
             </tr>`;
         });
     }
 
-    function openRequesterDesigModal(rowIndex) {
-      const rec = appData.records.find(r => r._rowIndex === rowIndex);
-      if (!rec) return;
-      document.getElementById('reqEditRowIndex').value = rowIndex;
-      document.getElementById('reqModalCandidateInfo').textContent =
-        `SR #${rec['SR NO']} | ${rec['Name']} (${rec['Site Name']} - ${rec['Site Code']})`;
-      document.getElementById('reqEditDesignation').value = rec['Designation'] || '';
-
-      const modal = document.getElementById('requesterDesigModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeRequesterDesigModal() {
-      const modal = document.getElementById('requesterDesigModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    async function handleRequesterDesignationSave(e) {
-      e.preventDefault();
-      const rowIndex = document.getElementById('reqEditRowIndex').value;
-      const designation = document.getElementById('reqEditDesignation').value.trim();
-
-      showLoader('Updating Requester Designation...');
+    async function quickAssignRow(rowIndex, trainerName) {
+      if (!trainerName) return;
+      showLoader(`Assigning ${trainerName}...`);
       try {
-        const res = await callBackend('updateRequesterDesignation', {
+        const res = await callBackend('assignTrainer', {
           rowIndex,
-          designation,
-          requesterName: currentUser.username
+          trainerName,
+          assignedBy: currentUser.username
         });
         hideLoader();
         if (res.success) {
           appData = res.payload;
-          closeRequesterDesigModal();
-          renderRequesterTable();
-          showToast('Designation updated & synced to Google Sheet.');
+          refreshCurrentRoleUI();
+          showToast(`Assigned to ${trainerName} (Moved to Panel 2: Pending for Assigned).`);
         }
       } catch (err) {
         handleError(err);
       }
     }
 
-    // ==================== TRAINER LOGIC ====================
-    function renderTrainerTable() {
-      const s = appData.settings || {};
-      const viewAll = s.trainerCanViewAll !== false;
-      document.getElementById('trnRestrictedNotice').classList.toggle('hidden', viewAll);
-
-      const allowedCols = getAllowedColumnsForRole('TRAINER');
-      const thead = document.getElementById('trainerTableHead');
-      const tbody = document.getElementById('trainerTableBody');
-
-      thead.innerHTML = '<tr>' +
-        allowedCols.map(c => `<th class="p-2">${c}</th>`).join('') +
-        '<th class="p-2 text-right">Action</th></tr>';
-
-      const query = (document.getElementById('trainerSearch').value || '').toLowerCase();
-      const filterStatus = document.getElementById('trainerStatusFilter').value;
-      tbody.innerHTML = '';
-
-      getVisibleRecordsForRole('TRAINER')
-        .filter(r => {
-          const matchesStatus = filterStatus === 'ALL' || r['Test Result'] === filterStatus;
-          const hay = `${r['SR NO']} ${r['Name']} ${r['Site Name']} ${r['Site Code']} ${r['Designation']} ${r['Designation Assigned']}`.toLowerCase();
-          return matchesStatus && hay.includes(query);
-        })
-        .forEach(r => {
-          const cells = allowedCols.map(col => {
-            if (col === 'SR NO') return `<td class="p-2 font-bold">${r[col]}</td>`;
-            if (col === 'Name' || col === 'Designation Assigned') return `<td class="p-2 font-semibold text-slate-900">${r[col] || '-'}</td>`;
-            if (col === 'Test Result') return `<td class="p-2">${getResultBadge(r[col])}</td>`;
-            return `<td class="p-2">${r[col] || '-'}</td>`;
-          }).join('');
-
-          tbody.innerHTML += `
-            <tr class="hover:bg-slate-50">
-              ${cells}
-              <td class="p-2 text-right">
-                <button onclick="openTrainerModal(${r._rowIndex})"
-                  class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-3 py-1 rounded text-[11px]">
-                  Update
-                </button>
-              </td>
-            </tr>`;
-        });
+    function refreshCurrentRoleUI() {
+      if (!currentUser) return;
+      if (currentUser.role === 'REQUESTER') renderRolePipelineTable('REQUESTER');
+      if (currentUser.role === 'TRAINER') renderRolePipelineTable('TRAINER');
+      if (currentUser.role === 'MANAGER') renderManagerDashboard();
     }
 
-    function openTrainerModal(rowIndex) {
+    function openJoinerCardModal(rowIndex) {
       const rec = appData.records.find(r => r._rowIndex === rowIndex);
       if (!rec) return;
+      activeCardRecord = rec;
 
-      document.getElementById('editRowIndex').value = rowIndex;
-      document.getElementById('modalCandidateInfo').textContent =
-        `SR #${rec['SR NO']} | ${rec['Name']} (${rec['Site Name']} - ${rec['Site Code']})`;
-      document.getElementById('modalRequesterDesignation').textContent =
-        rec['Designation'] || '-';
+      document.getElementById('cardRowIndex').value = rowIndex;
+      document.getElementById('cardModalSub').textContent =
+        `SR #${rec['SR NO']} • Requested by ${rec['Requested By'] || '-'} • Stage: ${getRecordStage(rec)}`;
 
-      document.getElementById('editDesignationAssigned').value = rec['Designation Assigned'] || '';
-      document.getElementById('editTestResult').value = rec['Test Result'] || 'Pending Screening';
-      document.getElementById('editTrainingCentre').value = rec['Training Centre'] || '';
-      document.getElementById('editTrainingName').value = rec['Traning Name'] || '';
-      document.getElementById('editExperience').value = rec['Experience'] || '';
-      document.getElementById('editTrainedBy').value = rec['Trained By'] || currentUser.username;
-      document.getElementById('editStartDate').value = rec['Training Start Date'] || '';
-      document.getElementById('editCompletionDate').value = rec['Training Completion Date'] || '';
-      document.getElementById('editRemark').value = rec['Remark'] || '';
+      populateCr80CardVisual(rec);
 
-      const modal = document.getElementById('trainerModal');
+      document.getElementById('cardRequesterForm').classList.add('hidden');
+      document.getElementById('cardTrainerForm').classList.add('hidden');
+      document.getElementById('cardManagerForm').classList.add('hidden');
+
+      if (currentUser.role === 'REQUESTER') {
+        document.getElementById('cardReqSiteName').value = rec['Site Name'] || '';
+        document.getElementById('cardReqSiteCode').value = rec['Site Code'] || '';
+        document.getElementById('cardReqName').value = rec['Name'] || '';
+        document.getElementById('cardReqDesig').value = rec['Designation'] || '';
+        document.getElementById('cardReqQual').value = rec['Qualification'] || '';
+        document.getElementById('cardReqMobile').value = rec['MOBILE NO'] || '';
+        document.getElementById('cardReqAadhaar').value = rec['Aadhaar No'] || '';
+        document.getElementById('cardReqDob').value = rec['DOB'] || '';
+        document.getElementById('cardReqAge').value = rec['AGE'] || '';
+        document.getElementById('cardRequesterForm').classList.remove('hidden');
+      } else if (currentUser.role === 'TRAINER') {
+        document.getElementById('cardTrnTrainedBy').value = rec['Trained By'] || currentUser.username;
+        document.getElementById('cardTrnResult').value = rec['Test Result'] || 'Pending Screening';
+        document.getElementById('cardTrnAssDesig').value = rec['Designation Assigned'] || '';
+        document.getElementById('cardTrnExp').value = rec['Experience'] || '';
+        document.getElementById('cardTrnCentre').value = rec['Training Centre'] || '';
+        document.getElementById('cardTrnName').value = rec['Traning Name'] || '';
+        document.getElementById('cardTrnStart').value = rec['Training Start Date'] || '';
+        document.getElementById('cardTrnComp').value = rec['Training Completion Date'] || '';
+        document.getElementById('cardTrnRemark').value = rec['Remark'] || '';
+        document.getElementById('cardTrainerForm').classList.remove('hidden');
+      } else if (currentUser.role === 'MANAGER') {
+        document.getElementById('cardMgrTrainerSelect').value = rec['Trained By'] || '';
+        document.getElementById('cardManagerForm').classList.remove('hidden');
+      }
+
+      const modal = document.getElementById('joinerCardModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
-    function closeTrainerModal() {
-      const modal = document.getElementById('trainerModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+    function populateCr80CardVisual(rec) {
+      const s = appData.settings || {};
+      const role = currentUser ? currentUser.role : 'MANAGER';
+      const showMobile = role === 'MANAGER' || (role === 'REQUESTER' ? s.requesterShowMobile !== false : s.trainerShowMobile !== false);
+      const showAadhaar = role === 'MANAGER' || (role === 'REQUESTER' ? s.requesterShowAadhaar !== false : s.trainerShowAadhaar !== false);
+      const showDobAge = role === 'MANAGER' || (role === 'REQUESTER' ? s.requesterShowDobAge !== false : s.trainerShowDobAge !== false);
+
+      document.getElementById('idCardSiteLine').textContent = `${rec['Site Name'] || '-'} (${rec['Site Code'] || '-'})`;
+      document.getElementById('idCardSrBadge').textContent = `SR #${rec['SR NO']}`;
+      document.getElementById('idCardDateLine').textContent = rec['Request Date'] || '';
+      document.getElementById('idCardName').textContent = rec['Name'] || '-';
+      document.getElementById('idCardReqDesig').textContent = rec['Designation'] || '-';
+      document.getElementById('idCardAssDesig').textContent = rec['Designation Assigned'] || 'Pending';
+      document.getElementById('idCardQualExp').textContent = `${rec['Qualification'] || '-'} / ${rec['Experience'] || '-'}`;
+      document.getElementById('idCardDobAge').textContent = showDobAge ? `${rec['DOB'] || '-'} (${rec['AGE'] || '-'}y)` : 'Hidden';
+
+      const mobText = showMobile ? (rec['MOBILE NO'] || '-') : 'Hidden';
+      const aadhText = showAadhaar ? (rec['Aadhaar No'] || '-') : 'Hidden';
+      document.getElementById('idCardIds').textContent = `${mobText} | ${aadhText}`;
+
+      document.getElementById('idCardTraining').textContent = `${rec['Traning Name'] || '-'} @ ${rec['Training Centre'] || '-'}`;
+      document.getElementById('idCardTrainer').textContent = rec['Trained By'] || 'Unassigned';
+      document.getElementById('idCardCompDate').textContent = rec['Training Completion Date'] || rec['Training Start Date'] || '-';
+      document.getElementById('idCardRemark').textContent = `Remark: ${rec['Remark'] || '-'}`;
+
+      const status = rec['Test Result'] || 'Pending Screening';
+      const pill = document.getElementById('idCardStatusPill');
+      pill.textContent = status;
+      if (status === 'Pass') {
+        pill.className = 'text-[9px] font-extrabold px-1.5 py-1 rounded uppercase tracking-wide badge-pass';
+      } else if (status === 'Fail') {
+        pill.className = 'text-[9px] font-extrabold px-1.5 py-1 rounded uppercase tracking-wide badge-fail';
+      } else if (status === 'Training Required') {
+        pill.className = 'text-[9px] font-extrabold px-1.5 py-1 rounded uppercase tracking-wide badge-train';
+      } else {
+        pill.className = 'text-[9px] font-extrabold px-1.5 py-1 rounded uppercase tracking-wide badge-pend';
+      }
     }
 
-    async function handleTrainerSave(e) {
+    function closeJoinerCardModal() {
+      const modal = document.getElementById('joinerCardModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeCardRecord = null;
+    }
+
+    function calcCardModalAge() {
+      const dob = document.getElementById('cardReqDob').value;
+      document.getElementById('cardReqAge').value = dob ? computeAgeFromDob(dob) : '';
+    }
+
+    async function saveCardRequesterEdit(e) {
       e.preventDefault();
       const updateData = {
-        _rowIndex: document.getElementById('editRowIndex').value,
-        designationAssigned: document.getElementById('editDesignationAssigned').value.trim(),
-        testResult: document.getElementById('editTestResult').value,
-        trainingCentre: document.getElementById('editTrainingCentre').value,
-        trainingName: document.getElementById('editTrainingName').value,
-        experience: document.getElementById('editExperience').value.trim(),
-        trainedBy: document.getElementById('editTrainedBy').value,
-        trainingStartDate: document.getElementById('editStartDate').value,
-        trainingCompletionDate: document.getElementById('editCompletionDate').value,
-        remark: document.getElementById('editRemark').value.trim()
+        _rowIndex: document.getElementById('cardRowIndex').value,
+        siteName: document.getElementById('cardReqSiteName').value.trim(),
+        siteCode: document.getElementById('cardReqSiteCode').value.trim().toUpperCase(),
+        name: document.getElementById('cardReqName').value.trim(),
+        designation: document.getElementById('cardReqDesig').value.trim(),
+        qualification: document.getElementById('cardReqQual').value,
+        mobileNo: document.getElementById('cardReqMobile').value.trim(),
+        aadhaarNo: document.getElementById('cardReqAadhaar').value.trim(),
+        dob: document.getElementById('cardReqDob').value,
+        age: document.getElementById('cardReqAge').value
       };
 
-      showLoader('Updating Assessment Record...');
+      showLoader('Updating Joiner Details...');
+      try {
+        const res = await callBackend('updateRequesterDetails', {
+          updateData,
+          requesterName: currentUser.username
+        });
+        hideLoader();
+        if (res.success) {
+          appData = res.payload;
+          refreshCurrentRoleUI();
+          openJoinerCardModal(Number(updateData._rowIndex));
+          showToast('Joiner details updated on ID card & Google Sheet.');
+        }
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
+    async function quickSelfAssignTrainer() {
+      const rowIndex = Number(document.getElementById('cardRowIndex').value);
+      await quickAssignRow(rowIndex, currentUser.username);
+      openJoinerCardModal(rowIndex);
+    }
+
+    async function saveCardTrainerEdit(e) {
+      e.preventDefault();
+      const rowIndex = Number(document.getElementById('cardRowIndex').value);
+      const updateData = {
+        _rowIndex: rowIndex,
+        trainedBy: document.getElementById('cardTrnTrainedBy').value || currentUser.username,
+        testResult: document.getElementById('cardTrnResult').value,
+        designationAssigned: document.getElementById('cardTrnAssDesig').value.trim(),
+        experience: document.getElementById('cardTrnExp').value.trim(),
+        trainingCentre: document.getElementById('cardTrnCentre').value,
+        trainingName: document.getElementById('cardTrnName').value,
+        trainingStartDate: document.getElementById('cardTrnStart').value,
+        trainingCompletionDate: document.getElementById('cardTrnComp').value,
+        remark: document.getElementById('cardTrnRemark').value.trim()
+      };
+
+      showLoader('Saving Assessment & Updating ID Card...');
       try {
         const res = await callBackend('updateTrainerRecord', {
           updateData,
@@ -1239,16 +1563,141 @@
         hideLoader();
         if (res.success) {
           appData = res.payload;
-          closeTrainerModal();
-          renderTrainerTable();
-          showToast('Screening record & assigned designation updated.');
+          refreshCurrentRoleUI();
+          openJoinerCardModal(rowIndex);
+          const doneMsg = (updateData.testResult === 'Pass' || updateData.testResult === 'Fail')
+            ? 'Assessment completed! Row highlighted green and moved to Panel 3.'
+            : 'Assessment saved and synced.';
+          showToast(doneMsg);
         }
       } catch (err) {
         handleError(err);
       }
     }
 
-    // ==================== SAFETY MANAGER DASHBOARD ====================
+    async function saveCardManagerAssign(e) {
+      e.preventDefault();
+      const rowIndex = Number(document.getElementById('cardRowIndex').value);
+      const trainerName = document.getElementById('cardMgrTrainerSelect').value;
+      await quickAssignRow(rowIndex, trainerName);
+      openJoinerCardModal(rowIndex);
+    }
+
+    async function downloadJoinerIdCard(format) {
+      if (!activeCardRecord) return;
+      const r = activeCardRecord;
+      const safeName = String(r['Name'] || 'Joiner').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `HSE_ID_Card_SR${r['SR NO']}_${safeName}`;
+
+      if (format === 'PDF') {
+        const { jsPDF } = window.jspdf;
+        // Exact CR80 standard dimensions: 85.6mm x 54mm landscape
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] });
+
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 85.6, 11, 'F');
+        doc.setFillColor(245, 158, 11);
+        doc.rect(0, 11, 85.6, 0.8, 'F');
+
+        doc.setFillColor(245, 158, 11);
+        doc.roundedRect(3.5, 2.5, 7.5, 6, 1, 1, 'F');
+        doc.setTextColor(15, 23, 42);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.5);
+        doc.text('HSE', 4.6, 6.4);
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(7.5);
+        doc.text('SAFETY SCREENING PASS', 13, 5.5);
+        doc.setTextColor(203, 213, 225);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.5);
+        doc.text(`${r['Site Name'] || '-'} (${r['Site Code'] || '-'})`, 13, 9);
+
+        doc.setTextColor(251, 191, 36);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.text(`SR #${r['SR NO'] || '-'}`, 82, 5.5, { align: 'right' });
+        doc.setTextColor(203, 213, 225);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.5);
+        doc.text(`${r['Request Date'] || ''}`, 82, 9, { align: 'right' });
+
+        doc.setFillColor(248, 250, 252);
+        doc.rect(0, 11.8, 85.6, 36.7, 'F');
+        doc.setDrawColor(203, 213, 225);
+        doc.line(58, 13.5, 58, 46.5);
+
+        const drawField = (label, value, x, y, maxW, boldVal = false, color = [15, 23, 42]) => {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(4.8);
+          doc.setTextColor(100, 116, 139);
+          doc.text(label.toUpperCase(), x, y);
+
+          doc.setFont('helvetica', boldVal ? 'bold' : 'normal');
+          doc.setFontSize(6.2);
+          doc.setTextColor(color[0], color[1], color[2]);
+          const lines = doc.splitTextToSize(String(value || '-'), maxW);
+          doc.text(lines.slice(0, 2), x, y + 3.2);
+        };
+
+        drawField('Candidate Name', r['Name'], 3.5, 16, 52, true, [15, 23, 42]);
+        drawField('Req. Designation', r['Designation'], 3.5, 24.5, 25, false);
+        drawField('Assigned Desig.', r['Designation Assigned'], 30, 24.5, 26, true, [30, 58, 138]);
+        drawField('Qualification / Exp', `${r['Qualification'] || '-'} / ${r['Experience'] || '-'}`, 3.5, 33, 25, false);
+        drawField('DOB / Age', `${r['DOB'] || '-'} (${r['AGE'] || '-'}y)`, 30, 33, 26, false);
+        drawField('Mobile / Aadhaar', `${r['MOBILE NO'] || '-'} | ${r['Aadhaar No'] || '-'}`, 3.5, 41.5, 25, false);
+        drawField('Training / Centre', `${r['Traning Name'] || '-'} @ ${r['Training Centre'] || '-'}`, 30, 41.5, 26, false);
+
+        const status = String(r['Test Result'] || 'Pending Screening');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(4.8);
+        doc.setTextColor(100, 116, 139);
+        doc.text('ASSESSMENT STATUS', 71, 16, { align: 'center' });
+
+        if (status === 'Pass') doc.setFillColor(220, 252, 231);
+        else if (status === 'Fail') doc.setFillColor(254, 226, 226);
+        else if (status === 'Training Required') doc.setFillColor(254, 243, 199);
+        else doc.setFillColor(226, 232, 240);
+
+        doc.roundedRect(60.5, 17.8, 21, 5.2, 1, 1, 'F');
+        doc.setFontSize(6);
+        doc.setTextColor(15, 23, 42);
+        doc.text(status.toUpperCase(), 71, 21.2, { align: 'center' });
+
+        drawField('Assigned Trainer', r['Trained By'] || 'Unassigned', 60.5, 27.5, 22, true);
+        drawField('Comp. / Start Date', r['Training Completion Date'] || r['Training Start Date'] || '-', 60.5, 37.5, 22, false);
+
+        doc.setFillColor(226, 232, 240);
+        doc.rect(0, 48.5, 85.6, 5.5, 'F');
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5);
+        doc.setTextColor(51, 65, 85);
+        const remarkLines = doc.splitTextToSize(`Remark: ${r['Remark'] || '-'}`, 63);
+        doc.text(remarkLines[0] || '', 3.5, 52);
+        doc.setFont('helvetica', 'bold');
+        doc.text('CR80 HSE VERIFIED', 82, 52, { align: 'right' });
+
+        doc.save(`${fileName}.pdf`);
+        showToast('CR80 ID Card (PDF) downloaded with full text.');
+        return;
+      }
+
+      const cardEl = document.getElementById('cr80PrintableCard');
+      showLoader('Generating CR80 ID Card (PNG)...');
+      try {
+        const canvas = await html2canvas(cardEl, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+        const link = document.createElement('a');
+        link.download = `${fileName}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        hideLoader();
+        showToast('CR80 ID Card (PNG) downloaded.');
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
     function togglePanelCard(cardId) {
       document.getElementById(cardId).classList.toggle('hidden');
     }
@@ -1290,6 +1739,7 @@
         document.getElementById('newUsername').value = '';
         document.getElementById('newUserPassword').value = '';
         document.getElementById('newUserInfo').value = '';
+        populateDropdowns();
         renderPortalUsersTable();
         refreshLoginDropdown();
         showToast(`User "${newUser.username}" added (${newUser.role}).`);
@@ -1386,36 +1836,7 @@
           </tr>`;
       });
 
-      const q = (document.getElementById('managerSearch').value || '').toLowerCase();
-      const regBody = document.getElementById('managerRegisterBody');
-      regBody.innerHTML = '';
-
-      records
-        .filter(r => Object.values(r).join(' ').toLowerCase().includes(q))
-        .forEach(r => {
-          regBody.innerHTML += `
-            <tr class="hover:bg-slate-50">
-              <td class="p-2 font-bold">${r['SR NO']}</td>
-              <td class="p-2">${r['Site Name']}</td>
-              <td class="p-2 font-semibold">${r['Site Code']}</td>
-              <td class="p-2">${r['Training Centre']}</td>
-              <td class="p-2 font-semibold text-slate-900">${r['Name']}</td>
-              <td class="p-2">${r['Designation']}</td>
-              <td class="p-2">${r['Traning Name']}</td>
-              <td class="p-2">${r['Qualification']}</td>
-              <td class="p-2">${r['Experience']}</td>
-              <td class="p-2">${getResultBadge(r['Test Result'])}</td>
-              <td class="p-2 font-medium">${r['Designation Assigned']}</td>
-              <td class="p-2">${r['MOBILE NO']}</td>
-              <td class="p-2">${r['Trained By']}</td>
-              <td class="p-2">${r['Aadhaar No']}</td>
-              <td class="p-2">${r['DOB']}</td>
-              <td class="p-2">${r['AGE']}</td>
-              <td class="p-2">${r['Training Start Date']}</td>
-              <td class="p-2">${r['Training Completion Date']}</td>
-              <td class="p-2 max-w-xs truncate" title="${r['Remark']}">${r['Remark']}</td>
-            </tr>`;
-        });
+      renderRolePipelineTable('MANAGER');
     }
 
     function renderMasterLists() {
